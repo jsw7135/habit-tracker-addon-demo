@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>알림톡 케이스북 · Habit Tracker POC</title>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <script src="demo-store.js"></script>
+  <style>
+    :root {
+      --bg: #EEF1F5;
+      --kakao: #FEE500;
+      --primary: #2F6FED;
+      --primary-soft: #E8F0FE;
+      --text: #191919;
+      --muted: #8E8E8E;
+      --success: #22A06B;
+      --surface: #fff;
+      --border: #E6E8EC;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+    .layout {
+      max-width: 980px; margin: 0 auto;
+      display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    a.back { color: var(--primary); text-decoration: none; font-size: 13px; font-weight: 700; }
+    h1 { font-size: 22px; margin: 10px 0 6px; letter-spacing: -0.02em; }
+    .desc { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 14px; }
+    .case-list { display: flex; flex-direction: column; gap: 6px; }
+    .case-list button {
+      text-align: left; border: 1px solid var(--border); background: #fff;
+      border-radius: 12px; padding: 10px 12px; cursor: pointer; font-family: inherit;
+    }
+    .case-list button.on { border-color: var(--primary); background: var(--primary-soft); }
+    .case-list .t { display: block; font-size: 13px; font-weight: 700; color: var(--text); }
+    .case-list .d { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .tag {
+      display: inline-block; font-size: 10px; font-weight: 700; margin-top: 4px;
+      padding: 2px 6px; border-radius: 999px; background: #EEF1F5; color: var(--muted);
+    }
+    .tag.care { background: #FFF4E5; color: #D97706; }
+    .tag.reward { background: #EAF7F0; color: var(--success); }
+    .stage { display: flex; flex-direction: column; align-items: center; }
+    .phone {
+      width: min(360px, 100%);
+      background: #1C1C1E; border-radius: 36px; padding: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.16);
+    }
+    .screen {
+      background: #B2C7D9; border-radius: 28px; overflow: hidden;
+      min-height: 620px; position: relative; display: flex; flex-direction: column;
+    }
+    .status {
+      padding: 10px 18px 6px; display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: #111;
+    }
+    .chat-head {
+      background: rgba(255,255,255,.55); padding: 10px 14px; text-align: center;
+      font-size: 14px; font-weight: 700; border-bottom: 1px solid rgba(0,0,0,.06);
+    }
+    .chat-body { padding: 16px 12px; flex: 1; }
+    .date {
+      text-align: center; font-size: 11px; color: #445; margin: 8px auto 16px;
+      background: rgba(255,255,255,.35); display: table; padding: 4px 10px; border-radius: 999px;
+    }
+    .alim {
+      background: #fff; border-radius: 12px; overflow: hidden; max-width: 280px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+    .alim-brand {
+      background: var(--kakao); padding: 10px 12px; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .alim-body { padding: 14px 14px 8px; }
+    .alim-body .meta { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .alim-body h2 { font-size: 15px; margin-bottom: 8px; line-height: 1.4; }
+    .alim-body p { font-size: 13px; color: #555; line-height: 1.55; margin-bottom: 8px; }
+    .btn-row { display: flex; flex-direction: column; border-top: 1px solid #F0F0F0; }
+    .btn-row button {
+      border: 0; background: #fff; padding: 13px; font-family: inherit;
+      font-size: 14px; font-weight: 600; cursor: pointer; color: #3A5AFE;
+      border-top: 1px solid #F0F0F0;
+    }
+    .btn-row button.primary { border-top: 0; color: #191919; background: #FAFAFA; }
+    .overlay {
+      position: absolute; inset: 0; background: rgba(255,255,255,.97);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 28px; text-align: center; z-index: 5;
+    }
+    .overlay.show { display: flex; animation: fade .25s ease; }
+    @keyframes fade { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+    .pop { font-size: 52px; margin-bottom: 10px; animation: bounce .4s ease; }
+    @keyframes bounce {
+      0% { transform: scale(.4); opacity: 0; }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .overlay h3 { font-size: 20px; margin-bottom: 6px; }
+    .overlay p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .points {
+      margin: 12px 0 18px; background: #EAF7F0; color: var(--success);
+      font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 999px;
+    }
+    .cta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .cta a, .cta button {
+      text-decoration: none; border: 0; cursor: pointer; font-family: inherit;
+      font-size: 12px; font-weight: 700; padding: 10px 14px; border-radius: 10px;
+    }
+    .cta .p { background: var(--primary); color: #fff; }
+    .cta .g { background: #F1F3F5; color: #333; }
+    .hint {
+      width: min(360px, 100%); margin-top: 14px; font-size: 12px; color: var(--muted);
+      line-height: 1.55; text-align: center;
+    }
+    .intent {
+      margin-top: 16px; background: #fff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; font-size: 12px; color: var(--muted); line-height: 1.55;
+    }
+    .intent strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <a class="back" href="index.html">← 데모 허브</a>
+      <h1>알림톡 케이스북</h1>
+      <p class="desc">
+        실제 비즈메시지 템플릿을 염두에 둔 <strong style="color:var(--text)">독려·인증·케어·리워드</strong> 시나리오입니다.
+        버튼을 누르면 공유 상태에 인증·포인트가 반영됩니다.
+      </p>
+      <div class="case-list" id="cases"></div>
+      <div class="intent">
+        <strong>사업 의도:</strong> 앱 설치 없이, 직원이 이미 쓰는 카카오톡 안에서
+        “습관 인증 → 포인트 → 기업 비식별 성과”로 이어지는 애드온 파이프라인을 보여줍니다.
+      </div>
+    </aside>
+
+    <div class="stage">
+      <div class="phone">
+        <div class="screen">
+          <div class="status"><span>9:41</span><span>LTE 🔋</span></div>
+          <div class="chat-head" data-tenant-product>Acme Habit</div>
+          <div class="chat-body">
+            <div class="date">오늘</div>
+            <div class="alim" id="alimCard"></div>
+          </div>
+          <div class="overlay" id="done">
+            <div class="pop" id="doneEmoji">✅</div>
+            <h3 id="doneTitle">1초 인증 완료!</h3>
+            <p id="doneBody">👏 잘하고 있어요!</p>
+            <div class="points" id="donePts">+10P 적립</div>
+            <div class="cta">
+              <a class="p" href="user.html#timeline">앱 타임라인에서 확인</a>
+              <a class="g" href="admin.html?panel=dash">Admin 참여율 보기</a>
+              <button class="g" type="button" onclick="hideDone()">다른 케이스</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="caseHint"></p>
+    </div>
+  </div>
+
+  <script>
+    const CASES = [
+      {
+        id: "water",
+        title: "💧 수분 퀵인증",
+        desc: "일상 리마인드 · Primary Path",
+        tag: "인증",
+        category: "water",
+        brand: "알림톡 · Habit Add-on",
+        headline: "✅ 오늘의 수분 목표,<br/>1초면 끝!",
+        body: "앱을 열지 않아도 아래 버튼만 누르면 인증이 완료됩니다. 👏 잘하고 있어요!",
+        primaryBtn: "✅ 1초 완료!",
+        secondaryBtn: "앱에서 자세히",
+        resultTitle: "1초 인증 완료!",
+        resultBody: "수분 목표에 반영되었습니다.",
+        emoji: "✅",
+        points: 10,
+        action: "checkin",
+        hint: "가장 핵심 데모. CTR을 높이는 ‘앱 미진입’ 경험입니다.",
+      },
+      {
+        id: "exercise",
+        title: "🏃‍♂️ 운동 인증",
+        desc: "점심·퇴근 후 슬롯",
+        tag: "인증",
+        category: "exercise",
+        brand: "알림톡 · Habit Add-on",
+        headline: "🏃‍♂️ 오늘 몸 좀 움직이셨나요?",
+        body: "10분만 걸어도 충분해요. 버튼을 누르면 오늘의 운동 목표가 완료됩니다.",
+        primaryBtn: "✅ 운동 완료!",
+        secondaryBtn: "나중에 할게요",
+        resultTitle: "운동 인증 완료!",
+        resultBody: "연속 달성 기록이 이어집니다. 🔥",
+        emoji: "🏃‍♂️",
+        points: 10,
+        action: "checkin",
+        hint: "시간대 슬롯 발송으로 WAU를 올리는 템플릿 예시입니다.",
+      },
+      {
+        id: "diet",
+        title: "🥗 식단 인증",
+        desc: "피드 공유 유도",
+        tag: "인증",
+        category: "diet",
+        brand: "알림톡 · Habit Add-on",
+        headline: "🥗 점심, 가볍게 남기실래요?",
+        body: "원클릭 인증 후 원하면 익명 피드에만 공유됩니다. 사진·수치는 회사에 공개되지 않아요.",
+        primaryBtn: "✅ 식단 인증",
+        secondaryBtn: "피드에 익명 공유",
+        resultTitle: "식단 인증 완료!",
+        resultBody: "개인 기록은 비공개 · 통계만 집계됩니다.",
+        emoji: "🥗",
+        points: 10,
+        action: "checkin",
+        hint: "프라이버시 카피를 알림톡 본문에 넣어 신뢰를 먼저 확보합니다.",
+      },
+      {
+        id: "streak",
+        title: "🔥 연속 달성 응원",
+        desc: "게이미피케이션",
+        tag: "독려",
+        category: "lifestyle",
+        brand: "알림톡 · Habit Add-on",
+        headline: "🔥 연속 4일! 오늘도 이어갈까요?",
+        body: "작은 성공이 쌓이면 팀이 달라집니다. 오늘 목표 중 하나만 완료해 보세요.",
+        primaryBtn: "✅ 오늘도 인증",
+        secondaryBtn: "랭킹 보기",
+        resultTitle: "연속 달성 유지!",
+        resultBody: "리더보드 참여도에 반영됩니다.",
+        emoji: "🔥",
+        points: 15,
+        action: "checkin",
+        hint: "연속 보너스로 리텐션을 설계하는 독려 톤입니다.",
+      },
+      {
+        id: "rest",
+        title: "😮‍💨 번아웃 케어",
+        desc: "휴식 모드 제안",
+        tag: "케어",
+        tagClass: "care",
+        category: null,
+        brand: "알림톡 · Care",
+        headline: "😮‍💨 요즘 좀 버거우신가요?",
+        body: "미달성이 쌓였어요. 휴식 모드로 알림을 줄이고, 목표 난이도를 한 단계 낮출 수 있습니다.",
+        primaryBtn: "휴식 모드 켜기",
+        secondaryBtn: "목표만 하향",
+        resultTitle: "휴식 모드 ON",
+        resultBody: "압박 없는 케어가 장기 참여의 핵심입니다.",
+        emoji: "😮‍💨",
+        points: 0,
+        action: "rest",
+        hint: "보건·HR에 ‘관리가 아닌 케어’ 포지션을 보여주는 케이스입니다.",
+      },
+      {
+        id: "reward",
+        title: "🎁 쿠폰 도착",
+        desc: "리워드 수령 안내",
+        tag: "리워드",
+        tagClass: "reward",
+        category: null,
+        brand: "알림톡 · Reward",
+        headline: "🎁 포인트로 교환한 쿠폰이 도착했어요",
+        body: "MVP에서는 운영팀 확인 후 발송됩니다. 상용화 시 기프티콘 API로 초 단위 자동 발송합니다.",
+        primaryBtn: "보관함 열기",
+        secondaryBtn: "포인트 몰 가기",
+        resultTitle: "보관함으로 이동",
+        resultBody: "리워드가 ‘습관을 계속할 이유’가 됩니다.",
+        emoji: "🎁",
+        points: 0,
+        action: "vault",
+        hint: "지금(수동 발송)과 미래(API 자동)를 한 템플릿에서 이어서 설명하세요.",
+      },
+      {
+        id: "edu",
+        title: "📚 보건 교육 카드",
+        desc: "법적 교육 연계",
+        tag: "콘텐츠",
+        category: null,
+        brand: "알림톡 · Wellness",
+        headline: "📚 오늘 3분, 근골격계 예방",
+        body: "보건관리자가 배포한 콘텐츠입니다. 시청 완료 시 참여 포인트가 지급될 수 있어요.",
+        primaryBtn: "3분 콘텐츠 보기",
+        secondaryBtn: "나중에",
+        resultTitle: "콘텐츠 열람 체크",
+        resultBody: "습관 + 법정 보건교육을 한 채널로 묶는 확장 포인트입니다.",
+        emoji: "📚",
+        points: 5,
+        action: "edu",
+        hint: "헬스케어·컴플라이언스 협업 영업 시 강조할 연계 시나리오입니다.",
+      },
+      {
+        id: "nudge",
+        title: "👏 동료 응원 콕",
+        desc: "익명 소셜",
+        tag: "소셜",
+        category: null,
+        brand: "알림톡 · Community",
+        headline: "👏 누군가 회원님을 응원했어요",
+        body: "사내 익명 피드에서 ‘콕 찌르기’가 도착했습니다. 실명은 공개되지 않습니다.",
+        primaryBtn: "피드 확인",
+        secondaryBtn: "나도 응원하기",
+        resultTitle: "커뮤니티로 이동",
+        resultBody: "가벼운 소셜이 습관 지속을 돕습니다.",
+        emoji: "👏",
+        points: 0,
+        action: "feed",
+        hint: "실명 없는 동료 압박/응원 — B2B 도입 시 수용성을 높이는 장치입니다.",
+      },
+    ];
+
+    let current = CASES[0];
+
+    function renderList() {
+      const box = document.getElementById("cases");
+      box.innerHTML = "";
+      CASES.forEach((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = current.id === c.id ? "on" : "";
+        b.innerHTML = `<span class="t">${c.title}</span><span class="d">${c.desc}</span>
+          <span class="tag ${c.tagClass || ""}">${c.tag}</span>`;
+        b.onclick = () => {
+          current = c;
+          hideDone();
+          renderList();
+          renderCard();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function renderCard() {
+      const s = HabitDemo.load();
+      const c = current;
+      document.getElementById("caseHint").textContent = c.hint;
+      document.getElementById("alimCard").innerHTML = `
+        <div class="alim-brand">📢 ${c.brand}</div>
+        <div class="alim-body">
+          <div class="meta">${s.nickname} 님</div>
+          <h2>${c.headline}</h2>
+          <p>${c.body}</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="primary" id="btnMain">${c.primaryBtn}</button>
+          <button type="button" id="btnSub">${c.secondaryBtn}</button>
+        </div>`;
+      document.getElementById("btnMain").onclick = () => runAction(true);
+      document.getElementById("btnSub").onclick = () => runSecondary();
+      HabitDemo.applyTheme();
+    }
+
+    function runAction() {
+      const c = current;
+      if (c.action === "checkin" && c.category) {
+        HabitDemo.addCheckin(c.category, "alimtalk", c.points);
+      } else if (c.action === "rest") {
+        HabitDemo.update((s) => { s.restMode = true; });
+      } else if (c.action === "edu" && c.points) {
+        HabitDemo.update((s) => { s.points += c.points; });
+      }
+      document.getElementById("doneEmoji").textContent = c.emoji;
+      document.getElementById("doneTitle").textContent = c.resultTitle;
+      document.getElementById("doneBody").textContent = c.resultBody;
+      const pts = document.getElementById("donePts");
+      if (c.points > 0) {
+        pts.style.display = "inline-block";
+        pts.textContent = `+${c.points}P 적립 · 앱/Admin에 동기화`;
+      } else {
+        pts.style.display = "none";
+      }
+      document.getElementById("done").classList.add("show");
+    }
+
+    function runSecondary() {
+      const c = current;
+      if (c.id === "diet") location.href = "user.html#feed";
+      else if (c.id === "streak") location.href = "user.html#rank";
+      else if (c.id === "reward") location.href = "user.html#my";
+      else if (c.id === "nudge") location.href = "user.html#feed";
+      else if (c.id === "rest") {
+        HabitDemo.update((s) => { s.restMode = true; });
+        runAction();
+      } else location.href = "user.html";
+    }
+
+    function hideDone() {
+      document.getElementById("done").classList.remove("show");
+    }
+
+    HabitDemo.applyTheme();
+    renderList();
+    renderCard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>옴니케어 산업보건관리 · 코어 사후관리</title>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="demo-strip">
+      <div class="brand-mini">시연 흐름</div>
+      <div class="demo-steps" id="demo-steps"></div>
+      <div class="demo-actions">
+        <button type="button" class="btn-ghost-light" id="btn-guided">원클릭 시연준비</button>
+        <button type="button" class="btn-ghost-light" id="btn-reset">초기화</button>
+        <a class="btn-ghost-light" href="index.html">OHS 허브</a>
+        <a class="btn-ghost-light" href="../index.html">데모 허브</a>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="crumb" id="crumb">통합 대시보드</div>
+      <div class="spacer"></div>
+      <select class="sel" id="site-select" aria-label="사업장">
+        <option value="all">전체 사업장</option>
+        <option value="seoul">서울본사</option>
+        <option value="pyeongtaek">평택사업장</option>
+        <option value="gumi">구미사업장</option>
+      </select>
+      <select class="sel" id="role-select" aria-label="역할">
+        <option value="health">보건관리자</option>
+        <option value="nurse">상담간호사</option>
+        <option value="doctor">산업보건의</option>
+        <option value="exec">경영진</option>
+      </select>
+      <div class="role-pill" id="role-pill">김보건 · 보건관리자</div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-mark">OH</div>
+          <div class="logo-text">
+            <strong>옴니케어 OHS</strong>
+            <span>산업보건관리 코어</span>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-label">홈</div>
+          <button type="button" class="nav-item" data-view="dashboard"><span class="dot"></span>통합 대시보드</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">건강진단</div>
+          <button type="button" class="nav-item" data-view="upload"><span class="dot"></span>결과자료 등록</button>
+          <button type="button" class="nav-item" data-view="findings"><span class="dot"></span>유소견자 관리<span class="nav-badge" data-badge="findingsNew"></span></button>
+          <button type="button" class="nav-item" data-view="org-hazards"><span class="dot"></span>부서별 특수검진 유해인자 관리</button>
+          <button type="button" class="nav-item" data-view="special"><span class="dot"></span>임직원 부서 매핑 기반 유해인자·다음검진일<span class="nav-badge" data-badge="specialAlert"></span></button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">사후관리</div>
+          <button type="button" class="nav-item" data-view="cases"><span class="dot"></span>대상자 목록<span class="nav-badge" data-badge="work"></span></button>
+          <button type="button" class="nav-item" data-view="board"><span class="dot"></span>조치 업무보드<span class="nav-badge" data-badge="overdue"></span></button>
+          <button type="button" class="nav-item" data-view="case-detail"><span class="dot"></span>상세·상담·증빙</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">보고</div>
+          <button type="button" class="nav-item" data-view="report"><span class="dot"></span>보고서·증빙</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">확장 (2차+)</div>
+          <button type="button" class="nav-item disabled" title="MVP 이후"><span class="dot"></span>건강증진</button>
+        </div>
+
+        <div class="nav-hint">
+          관리자 시연 초점: 오늘 할 일 → 일괄 배정 → 부서 유해인자 → 다음 검진일 → 보고서.
+        </div>
+      </aside>
+
+      <main class="main" id="main"></main>
+    </div>
+  </div>
+
+  <script src="demo-store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

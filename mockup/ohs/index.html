@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>옴니케어 산업보건관리 · 시연 허브</title>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --surface: #fff;
+      --text: #142033;
+      --muted: #5b677a;
+      --navy: #1b2a4a;
+      --accent: #2f5aa8;
+      --line: #d9dee7;
+      --ok: #1f8a5b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background:
+        radial-gradient(900px 420px at 10% -10%, #d9e5f8 0%, transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, #dfe6f2 0%, transparent 50%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 20px 64px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      background: #e8eef8; padding: 6px 10px; border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 30px; letter-spacing: -0.03em; line-height: 1.25; margin-bottom: 10px; }
+    .lead { font-size: 15px; color: var(--muted); line-height: 1.65; max-width: 720px; margin-bottom: 22px; }
+    .lead strong { color: var(--text); }
+    .panel {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 18px; margin-bottom: 14px;
+    }
+    .panel h2 { font-size: 14px; margin-bottom: 10px; }
+    .flow {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    }
+    .flow span {
+      background: #f3f6fb; border: 1px solid var(--line);
+      border-radius: 999px; padding: 7px 10px; font-size: 12px; font-weight: 700;
+    }
+    .flow i { color: var(--muted); font-style: normal; font-size: 12px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px; margin-top: 8px;
+    }
+    a.card {
+      display: block; text-decoration: none; color: inherit;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 16px;
+      transition: border-color .15s, transform .15s;
+    }
+    a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    a.card h3 { font-size: 15px; margin-bottom: 6px; }
+    a.card p { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+    a.card .go { margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--accent); }
+    .steps { display: grid; gap: 8px; }
+    .steps li {
+      list-style: none; display: grid; grid-template-columns: 28px 1fr;
+      gap: 10px; align-items: start; font-size: 13px; line-height: 1.5;
+    }
+    .steps .n {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--navy); color: #fff; display: grid; place-items: center;
+      font-size: 11px; font-weight: 700;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 40px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff;
+      font-weight: 700; font-size: 13px; text-decoration: none; color: inherit;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">옴니케어 · 산업보건관리 플랫폼 MVP 목업</div>
+    <h1>결과 등록부터 보고서까지,<br />기업이 돈을 내는 업무 흐름</h1>
+    <p class="lead">
+      유소견자를 <strong>보여주는</strong> 제품이 아니라, 보건관리자의
+      <strong>취합·분류·배정·상담·증빙·종결·보고</strong>를 한 줄로 줄여주는 OS를 시연합니다.
+      특수검진·건강증진은 2차 이후로 두고, 코어 사후관리만 끊김 없이 연결했습니다.
+    </p>
+
+    <div class="panel">
+      <h2>핵심 구축 순서</h2>
+      <div class="flow">
+        <span>1 결과 등록</span><i>→</i>
+        <span>2 유소견 분류</span><i>→</i>
+        <span>3 사후관리 생성</span><i>→</i>
+        <span>4 담당·기한</span><i>→</i>
+        <span>5 상담·조치</span><i>→</i>
+        <span>6 증빙</span><i>→</i>
+        <span>7 종결</span><i>→</i>
+        <span>8 보고서</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>권장 시연 스크립트 (10분)</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><div><strong>시연 앱</strong> → 원클릭 시연준비. 대시보드 <strong>우선 할 일·빠른 업무</strong> 바로가기를 보여줍니다.</div></li>
+        <li><span class="n">2</span><div><strong>유소견자</strong>에서 미생성 전체선택 → 일괄 케이스 생성 → <strong>대상자</strong>에서 일괄 담당·기한 배정.</div></li>
+        <li><span class="n">3</span><div><strong>부서별 유해인자</strong>: 생산2팀 등 부서에 소음·분진·유기용제 연결·저장.</div></li>
+        <li><span class="n">4</span><div><strong>특수검진 대상·주기</strong>: 한도윤 등 미매핑 임직원을 부서에 매핑하고, 최근 검진일 기준 다음 검진일 자동 도출을 설명.</div></li>
+        <li><span class="n">5</span><div>사후관리 상세에서 조치·증빙·종결 → <strong>보고서</strong>에 사후관리+특수검진이 함께 반영됨을 확인.</div></li>
+        <li><span class="n">6</span><div>역할을 <strong>경영진</strong>으로 바꿔 개인 상세 비공개·집계만 노출.</div></li>
+      </ol>
+      <div class="actions">
+        <a class="btn primary" href="app.html">시연 앱 열기</a>
+        <button type="button" class="btn ok" id="prep">원클릭 시연준비 후 앱 열기</button>
+        <button type="button" class="btn" id="reset">데이터 초기화</button>
+        <a class="btn" href="../index.html">← Habit Tracker 데모 허브</a>
+      </div>
+      <p class="note">더미: 한빛전자 · 서울/평택/구미 · 김보건·이산업·박간호 · 박민수·최지영·정현우·윤서진·한도윤·오세린. localStorage v2.<br/>외부 공개: Habit Tracker 배포 URL의 <strong>/ohs/</strong> · <strong>/ohs/app.html</strong></p>
+    </div>
+
+    <div class="grid">
+      <a class="card" href="app.html">
+        <h3>관리자 업무함</h3>
+        <p>우선 할 일, 내비 배지, 빠른 업무 바로가기.</p>
+        <div class="go">열기 →</div>
+      </a>
+      <a class="card" href="app.html">
+        <h3>일괄 생성·배정</h3>
+        <p>유소견 체크 → 케이스 생성 → 담당·기한 일괄 배정.</p>
+        <div class="go">열기 →</div>
+      </a>
+      <a class="card" href="app.html">
+        <h3>부서별 유해인자</h3>
+        <p>부서·공정에 특수검진 유해인자 연결.</p>
+        <div class="go">열기 →</div>
+      </a>
+      <a class="card" href="app.html">
+        <h3>다음 검진일 도출</h3>
+        <p>임직원 부서 매핑 + 최근 검진일 → 다음 일정.</p>
+        <div class="go">열기 →</div>
+      </a>
+    </div>
+  </div>
+
+  <script src="demo-store.js"></script>
+  <script>
+    document.getElementById("prep").addEventListener("click", function () {
+      OHS.runGuidedDemo();
+      location.href = "app.html";
+    });
+    document.getElementById("reset").addEventListener("click", function () {
+      OHS.reset();
+      alert("시연 데이터를 초기화했습니다.");
+    });
+  </script>
+</body>
+</html>

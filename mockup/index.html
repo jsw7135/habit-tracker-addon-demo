@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Habit Tracker Add-on · POC 데모 허브</title>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <script src="demo-store.js"></script>
+  <style>
+    :root {
+      --bg: #F7F8FA;
+      --surface: #FFFFFF;
+      --border: #E6E8EC;
+      --text: #1A1D24;
+      --muted: #6B7280;
+      --faint: #9CA3AF;
+      --primary: #2F6FED;
+      --primary-soft: #E8F0FE;
+      --success: #22A06B;
+      --warning: #D97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 36px 20px 64px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .badge {
+      display: inline-flex; gap: 6px; align-items: center;
+      font-size: 12px; font-weight: 700; color: var(--primary);
+      background: var(--primary-soft); padding: 6px 10px; border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 30px; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .lead { font-size: 15px; color: var(--muted); line-height: 1.65; max-width: 680px; margin-bottom: 22px; }
+    .lead strong { color: var(--text); }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 18px 16px; margin-bottom: 14px;
+    }
+    .panel h2 { font-size: 14px; margin-bottom: 10px; }
+    .tenants { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tenants button {
+      border: 1px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 10px 12px; cursor: pointer; font-family: inherit; text-align: left;
+      min-width: 150px;
+    }
+    .tenants button.on { border-color: var(--primary); background: var(--primary-soft); }
+    .tenants .n { display: block; font-size: 13px; font-weight: 700; }
+    .tenants .s { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .swatch {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+      margin-right: 6px; vertical-align: middle;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin: 14px 0;
+    }
+    a.card {
+      display: block; text-decoration: none; color: inherit;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 16px;
+      transition: border-color .15s, transform .15s;
+    }
+    a.card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    a.card .emoji { font-size: 26px; margin-bottom: 10px; }
+    a.card h3 { font-size: 16px; margin-bottom: 6px; }
+    a.card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    a.card .go { margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--primary); }
+    .scenarios { display: grid; gap: 8px; }
+    .scenarios button {
+      width: 100%; text-align: left; border: 1px solid var(--border);
+      background: #fff; border-radius: 12px; padding: 12px 14px;
+      cursor: pointer; font-family: inherit;
+    }
+    .scenarios button:hover { border-color: var(--primary); }
+    .scenarios b { display: block; font-size: 13px; margin-bottom: 2px; }
+    .scenarios span { font-size: 12px; color: var(--muted); }
+    .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
+    @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+    .note { font-size: 12px; color: var(--faint); margin-top: 16px; line-height: 1.5; }
+    .live {
+      font-size: 12px; color: var(--muted); background: #FAFBFC;
+      border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px;
+    }
+    .live strong { color: var(--text); }
+    .btn-reset {
+      margin-top: 10px; border: 1px solid var(--border); background: #fff;
+      border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer; font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge">POC Mockup · White-Label · Shared Demo State</div>
+    <h1>Habit Tracker Add-on</h1>
+    <p class="lead">
+      앱 없이 <strong>카카오 알림톡 1초 인증</strong>으로 습관을 만들고,
+      기업은 <strong>개인 건강기록 0건 공개</strong>로 참여·ESG 보고서를 받는 화이트라벨 애드온.
+      사용자 앱 · 관리자 · 알림톡은 <strong>화면을 분리</strong>하되, 인증·포인트·쿠폰 상태는 데모 전반에 공유됩니다.
+    </p>
+
+    <div class="panel">
+      <h2>1. 화이트라벨 테넌트 전환 <span style="font-weight:500;color:var(--muted)">(협업사·고객사 설득용)</span></h2>
+      <div class="tenants" id="tenantBtns"></div>
+      <div class="live" id="liveState"></div>
+      <button class="btn-reset" type="button" onclick="resetAll()">데모 상태 초기화</button>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        <h2>2. 시나리오 모드 (권장 영업 흐름)</h2>
+        <div class="scenarios">
+          <button type="button" onclick="runScenario('employee')">
+            <b>① 임직원 여정</b>
+            <span>온보딩 → 알림톡 퀵인증 → 앱 타임라인 반영 → 포인트 몰</span>
+          </button>
+          <button type="button" onclick="runScenario('hr')">
+            <b>② HR·보건관리자 여정</b>
+            <span>비식별 대시보드 → 개인기록 조회 차단(403) → PDF → 쿠폰 발송</span>
+          </button>
+          <button type="button" onclick="runScenario('partner')">
+            <b>③ 협업사·C레벨 로드맵</b>
+            <span>테넌트 전환 → Coming Soon 잠금 화면 → Super Admin 피처 플래그</span>
+          </button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>3. 화면 바로가기 (분리 유지)</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">
+          각 화면은 독립 URL입니다. 미팅 중 역할별로 창을 나눠 띄워도 상태가 이어집니다.
+        </p>
+        <div class="grid" style="margin:0">
+          <a class="card" href="alimtalk.html">
+            <div class="emoji">✅</div>
+            <h3>알림톡 케이스북</h3>
+            <p>수분·운동·식단·번아웃·리워드 등 다수 템플릿</p>
+            <div class="go">열기 →</div>
+          </a>
+          <a class="card" href="user.html">
+            <div class="emoji">🥗</div>
+            <h3>임직원 앱</h3>
+            <p>온보딩·피드·랭킹·몰 (User 전용)</p>
+            <div class="go">열기 →</div>
+          </a>
+          <a class="card" href="checkup-result.html">
+            <div class="emoji">🩺</div>
+            <h3>검진 결과 조회</h3>
+            <p>요약·게이지·추이 · 습관/콘텐츠 연계 (User · 반응형)</p>
+            <div class="go">열기 →</div>
+          </a>
+          <a class="card" href="admin.html">
+            <div class="emoji">📊</div>
+            <h3>관리자 콘솔</h3>
+            <p>Corp / Super Admin (Admin 전용)</p>
+            <div class="go">열기 →</div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>4. 옴니케어 산업보건 사후관리 <span style="font-weight:500;color:var(--muted)">(외부 공개 경로 · /ohs/)</span></h2>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">
+        결과 등록 → 유소견 분류 → 사후관리 → 담당·기한 → 상담·증빙·종결 → 보고서.
+        부서별 유해인자 · 임직원 부서 매핑 → 다음 특수검진일. Tunnel/Netlify 배포 시
+        <code style="font-size:11px;background:#F3F4F6;padding:2px 6px;border-radius:4px">/ohs/</code> 로 외부 접속됩니다.
+      </p>
+      <div class="grid" style="margin:0">
+        <a class="card" href="ohs/index.html">
+          <div class="emoji">🏭</div>
+          <h3>산업보건 시연 허브</h3>
+          <p>시연 스크립트 · 원클릭 시연준비 · 8단계 흐름 안내</p>
+          <div class="go">/ohs/ →</div>
+        </a>
+        <a class="card" href="ohs/app.html">
+          <div class="emoji">📋</div>
+          <h3>관리자 업무함 (OHS)</h3>
+          <p>대시보드 · 유소견 · 사후관리 · 유해인자 · 보고서</p>
+          <div class="go">/ohs/app.html →</div>
+        </a>
+      </div>
+    </div>
+
+    <p class="note">
+      오프라인 미팅: 폰트 CDN이 막혀도 시스템 고딕으로 표시됩니다. 상태 공유는 브라우저 localStorage 기반입니다.<br/>
+      Habit Tracker Add-on · POC Mockup v1.1 — “준비 중인 사업의 완성도”를 보여주기 위한 클릭형 목업 · 산업보건은 <strong>/ohs/</strong>
+    </p>
+  </div>
+
+  <script>
+    function paintTenants() {
+      const s = HabitDemo.load();
+      const box = document.getElementById("tenantBtns");
+      box.innerHTML = "";
+      Object.values(HabitDemo.TENANTS).forEach((t) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = s.tenantId === t.id ? "on" : "";
+        b.innerHTML = `<span class="n"><span class="swatch" style="background:${t.primary}"></span>${t.name}</span>
+          <span class="s">${t.product} · ${t.code}</span>`;
+        b.onclick = () => {
+          HabitDemo.setTenant(t.id);
+          HabitDemo.applyTheme();
+          paintTenants();
+          paintLive();
+        };
+        box.appendChild(b);
+      });
+      HabitDemo.applyTheme();
+    }
+
+    function paintLive() {
+      const s = HabitDemo.load();
+      const t = HabitDemo.tenant(s);
+      const done = Object.values(s.goals).filter(Boolean).length;
+      document.getElementById("liveState").innerHTML =
+        `<strong>현재 테넌트:</strong> ${t.product} &nbsp;·&nbsp; <strong>포인트:</strong> ${s.points.toLocaleString()}P
+         &nbsp;·&nbsp; <strong>오늘 목표:</strong> ${done}/3
+         &nbsp;·&nbsp; <strong>쿠폰 대기:</strong> ${s.coupons.filter(c => c.status === "pending").length}건
+         &nbsp;·&nbsp; <strong>알림톡 인증:</strong> ${s.alimtalkCount}회`;
+    }
+
+    function resetAll() {
+      HabitDemo.resetDemo();
+      HabitDemo.applyTheme();
+      paintTenants();
+      paintLive();
+    }
+
+    function runScenario(type) {
+      if (type === "employee") {
+        HabitDemo.update((s) => { s.onboarded = false; });
+        location.href = "user.html?onboard=1&scenario=employee";
+      } else if (type === "hr") {
+        location.href = "admin.html?scenario=hr&panel=dash";
+      } else {
+        HabitDemo.setTenant("lms");
+        location.href = "admin.html?scenario=partner#super";
+      }
+    }
+
+    paintTenants();
+    paintLive();
+    window.addEventListener("habit-demo-sync", paintLive);
+    window.addEventListener("storage", (e) => {
+      if (e.key === HabitDemo.KEY) { paintTenants(); paintLive(); }
+    });
+  </script>
+</body>
+</html>

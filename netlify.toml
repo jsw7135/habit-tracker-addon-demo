@@ -1,0 +1,8 @@
+﻿[build]
+  publish = "mockup"
+  command = "echo no-build"
+
+[[redirects]]
+  from = "/ohs"
+  to = "/ohs/index.html"
+  status = 200

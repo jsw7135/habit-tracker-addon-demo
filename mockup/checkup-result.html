@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>내 검진 결과 · Habit Tracker POC</title>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <script src="demo-store.js"></script>
+  <style>
+    :root {
+      --bg: #F7F8FA; --surface: #FFFFFF; --border: #E6E8EC;
+      --text: #1A1D24; --muted: #6B7280; --faint: #9CA3AF;
+      --primary: #2F6FED; --primary-soft: #E8F0FE;
+      --success: #22A06B; --success-soft: #EAF7F0;
+      --warning: #D97706; --warning-soft: #FFF4E5;
+      --danger: #E5484D; --danger-soft: #FEF2F2;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+    }
+    a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    button { font-family: inherit; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+    .logo {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--primary);
+      color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border); background: #fff; border-radius: 10px;
+      padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text);
+      min-height: 36px;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; min-height: 32px; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 20px 64px; }
+    .privacy {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 11px; color: #345; background: #F0F4FA; border: 1px solid #D8E2F0;
+      border-radius: 10px; padding: 8px 12px; margin-bottom: 14px;
+    }
+
+    .hero {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 18px 16px; margin-bottom: 14px;
+    }
+    .hero-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .kicker { font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .hero h1 { font-size: 22px; letter-spacing: -0.03em; line-height: 1.3; }
+    .hero .meta { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+    .status-line {
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      background: var(--warning-soft); border: 1px solid #F5E0C0;
+      font-size: 14px; font-weight: 700; line-height: 1.45;
+    }
+    .status-line.ok { background: var(--success-soft); border-color: #C6EBD7; }
+    .status-line.risk { background: var(--danger-soft); border-color: #F5C2C4; }
+    .status-line span { font-weight: 600; color: var(--muted); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .tag {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      background: #F1F3F5; color: var(--muted);
+    }
+    .tag.type { background: var(--primary-soft); color: var(--primary); }
+    .tag.warn { background: var(--warning-soft); color: var(--warning); }
+    .tag.risk { background: var(--danger-soft); color: var(--danger); }
+    .tag.ok { background: var(--success-soft); color: var(--success); }
+
+    .layout {
+      display: grid; grid-template-columns: 280px 1fr; gap: 14px; align-items: start;
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .panel h2 {
+      font-size: 13px; font-weight: 800; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .faint { color: var(--faint); font-size: 11px; }
+
+    .exam-list { display: flex; flex-direction: column; gap: 6px; }
+    .exam-item {
+      width: 100%; text-align: left; border: 1px solid var(--border); background: #fff;
+      border-radius: 12px; padding: 10px 12px; cursor: pointer;
+    }
+    .exam-item.on { border-color: var(--primary); background: var(--primary-soft); }
+    .exam-item .d { font-size: 13px; font-weight: 800; }
+    .exam-item .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .attn-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+    .attn {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border: 1px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 10px 12px; cursor: pointer; text-align: left;
+    }
+    .attn:hover, .attn.on { border-color: var(--primary); }
+    .attn .n { font-size: 13px; font-weight: 700; }
+    .attn .v { font-size: 12px; color: var(--muted); }
+
+    .cats {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      margin-bottom: 12px; -webkit-overflow-scrolling: touch;
+    }
+    .cats button {
+      flex: 0 0 auto; border: 1px solid var(--border); background: #fff;
+      border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 700;
+      cursor: pointer; color: var(--muted); white-space: nowrap;
+    }
+    .cats button.on { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .metric-head {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .metric-head h3 { font-size: 18px; letter-spacing: -0.02em; }
+    .badge {
+      font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+    }
+    .badge.ok { background: var(--success-soft); color: var(--success); }
+    .badge.caution { background: var(--warning-soft); color: var(--warning); }
+    .badge.risk, .badge.low { background: var(--danger-soft); color: var(--danger); }
+
+    .value-row {
+      display: flex; align-items: baseline; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap;
+    }
+    .value-row .num { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; }
+    .value-row .unit { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .delta {
+      font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
+      background: #F1F3F5; color: var(--muted);
+    }
+    .delta.up { background: var(--warning-soft); color: var(--warning); }
+    .delta.down { background: var(--success-soft); color: var(--success); }
+
+    .gauge-wrap { margin: 8px 0 16px; }
+    .gauge-labels {
+      display: flex; justify-content: space-between; font-size: 10px; color: var(--faint);
+      margin-bottom: 6px;
+    }
+    .gauge {
+      position: relative; height: 14px; border-radius: 999px; overflow: hidden;
+      display: flex;
+    }
+    .gauge .seg-low { flex: 1.1; background: #FDE68A; }
+    .gauge .seg-ok { flex: 1.6; background: #BBF7D0; }
+    .gauge .seg-hi { flex: 1.3; background: #FECACA; }
+    .gauge .marker {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; border: 3px solid var(--text); box-shadow: 0 0 0 2px #fff;
+      z-index: 1;
+    }
+    .gauge .marker.ok { border-color: var(--success); }
+    .gauge .marker.caution { border-color: var(--warning); }
+    .gauge .marker.risk, .gauge .marker.low { border-color: var(--danger); }
+    .gauge-caption {
+      margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.45;
+    }
+    .gauge-caption b { color: var(--text); }
+
+    .chart-box {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      background: #FAFBFC; margin-bottom: 14px;
+    }
+    .chart-box .t { font-size: 12px; font-weight: 800; margin-bottom: 8px; }
+    .chart-svg { width: 100%; height: 160px; display: block; }
+    .legend {
+      display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px;
+      font-size: 11px; color: var(--muted);
+    }
+    .legend i {
+      display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+      margin-right: 4px; vertical-align: -1px;
+    }
+
+    .tip {
+      font-size: 13px; line-height: 1.55; color: var(--text);
+      background: #F7F8FA; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    .tip .lab { font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+    .tip .headline { font-size: 14px; font-weight: 700; line-height: 1.45; margin-bottom: 10px; }
+    .tip .age-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 800; color: var(--primary);
+      background: var(--primary-soft); padding: 3px 8px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .tip ul { margin: 0 0 10px 18px; padding: 0; }
+    .tip li { margin-bottom: 4px; font-size: 13px; line-height: 1.45; }
+    .tip .refs {
+      border-top: 1px solid var(--border); padding-top: 10px; margin-top: 2px;
+    }
+    .tip .refs .t { font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+    .tip .refs p { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 4px; }
+    .tip .disc {
+      margin-top: 8px; font-size: 11px; color: var(--faint); line-height: 1.4;
+    }
+    .age-demo {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px;
+    }
+    .age-demo span { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .age-demo button {
+      border: 1px solid var(--border); background: #fff; border-radius: 999px;
+      padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--muted);
+    }
+    .age-demo button.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .action {
+      border: 1px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 12px; text-align: left; cursor: pointer;
+    }
+    .action:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .action .e { font-size: 18px; margin-bottom: 4px; }
+    .action .n { font-size: 13px; font-weight: 800; }
+    .action .d { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+    .content-row { display: flex; flex-direction: column; gap: 6px; }
+    .content-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #fff;
+    }
+    .content-item .n { font-size: 13px; font-weight: 700; }
+    .content-item .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .seg {
+      display: flex; background: #F1F3F5; border-radius: 10px; padding: 3px; margin-bottom: 10px;
+    }
+    .seg button {
+      flex: 1; border: 0; background: transparent; font-size: 12px; font-weight: 700;
+      padding: 8px 6px; border-radius: 8px; cursor: pointer; color: var(--muted); min-height: 36px;
+    }
+    .seg button.on { background: #fff; color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 520px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 700; font-size: 11px; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: #F7F8FA; }
+    tr.on { background: var(--primary-soft); }
+    .pill {
+      display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    }
+    .pill.ok { background: var(--success-soft); color: var(--success); }
+    .pill.caution { background: var(--warning-soft); color: var(--warning); }
+    .pill.risk, .pill.low { background: var(--danger-soft); color: var(--danger); }
+
+    .metric-list { display: none; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .metric-chip {
+      width: 100%; text-align: left; border: 1px solid var(--border); background: #fff;
+      border-radius: 12px; padding: 10px 12px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .metric-chip.on { border-color: var(--primary); background: var(--primary-soft); }
+    .metric-chip .n { font-size: 13px; font-weight: 700; }
+    .metric-chip .v { font-size: 12px; color: var(--muted); }
+
+    .disclaimer {
+      margin-top: 16px; font-size: 11px; color: var(--faint); line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-sticky { display: contents; }
+      .panel.side-exams, .panel.side-attn { margin-bottom: 0; }
+      .actions { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 20px; }
+      .metric-list { display: flex; }
+    }
+    @media (min-width: 901px) {
+      .side-sticky { position: sticky; top: 68px; display: flex; flex-direction: column; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo" data-tenant-logo>A</div>
+        <span data-tenant-product>Acme Habit</span>
+        <span class="faint" style="font-weight:600">· 검진 결과</span>
+      </div>
+      <div class="top-actions">
+        <a class="btn btn-sm" href="user.html">← 앱으로</a>
+        <a class="btn btn-sm" href="index.html">허브</a>
+        <button class="btn btn-primary btn-sm" type="button" id="ctaHabit" onclick="goHabit()">오늘 습관 이어가기</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="privacy">
+      <span>개인 검진 결과는 본인에게만 보이며 회사에 공개되지 않습니다</span>
+      <span class="faint">데모 · 비진단 안내</span>
+    </div>
+
+    <section class="hero" id="hero"></section>
+
+    <div class="layout">
+      <aside class="side-sticky">
+        <div class="panel side-exams">
+          <h2>검진 이력</h2>
+          <div class="exam-list" id="examList"></div>
+          <p class="muted" style="margin-top:10px">국가검진 · 종합검진을 한곳에서 비교합니다.</p>
+        </div>
+        <div class="panel side-attn">
+          <h2>이번 검진에서 볼 항목 <span class="faint" id="attnCount"></span></h2>
+          <div class="attn-list" id="attnList"></div>
+          <p class="muted" id="attnEmpty" style="display:none;margin-top:4px">주의 항목이 없어요. 좋은 흐름을 유지해 보세요.</p>
+        </div>
+      </aside>
+
+      <section>
+        <div class="panel">
+          <div class="cats" id="cats"></div>
+          <div class="metric-list" id="metricList"></div>
+
+          <div class="metric-head">
+            <div>
+              <div class="kicker" id="metricCat">—</div>
+              <h3 id="metricName">—</h3>
+            </div>
+            <div class="badge" id="metricBadge">—</div>
+          </div>
+
+          <div class="value-row">
+            <div class="num" id="metricValue">—</div>
+            <div class="unit" id="metricUnit"></div>
+            <div class="delta" id="metricDelta" style="display:none"></div>
+          </div>
+
+          <div class="gauge-wrap">
+            <div class="gauge-labels">
+              <span>낮음</span>
+              <span>참고 구간</span>
+              <span>주의·위험</span>
+            </div>
+            <div class="gauge" id="gauge">
+              <div class="seg-low"></div>
+              <div class="seg-ok"></div>
+              <div class="seg-hi"></div>
+              <div class="marker" id="gaugeMarker"></div>
+            </div>
+            <div class="gauge-caption" id="gaugeCaption"></div>
+          </div>
+
+          <div class="chart-box">
+            <div class="t">회차 추이 · 참고 구간</div>
+            <svg class="chart-svg" id="trendSvg" viewBox="0 0 560 160" preserveAspectRatio="none" aria-label="검진 회차 추이 차트"></svg>
+            <div class="legend">
+              <span><i style="background:#BBF7D0"></i>참고 구간</span>
+              <span><i style="background:var(--primary)"></i>내 수치</span>
+            </div>
+          </div>
+
+          <div class="tip" id="guideBox">
+            <div class="lab">연령 맞춤 · 생활습관 참고 (비진단)</div>
+            <div class="age-pill" id="guideAgePill">—</div>
+            <div class="headline" id="metricTip">—</div>
+            <ul id="guideActions"></ul>
+            <div class="refs">
+              <div class="t">레퍼런스 · 참고 포인트</div>
+              <div id="guideRefs"></div>
+            </div>
+            <div class="disc" id="guideDisc">의학적 진단·처방이 아닌 생활습관 참고 안내입니다.</div>
+          </div>
+
+          <h2 style="font-size:13px;margin-bottom:8px">바로 연결하면 좋은 서비스</h2>
+          <div class="actions" id="habitActions"></div>
+          <div class="content-row" id="contentActions" style="margin-top:8px"></div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h2>
+            전체 수치
+            <button class="btn btn-sm" type="button" id="toggleTable" onclick="toggleTable()">표로 보기</button>
+          </h2>
+          <div class="seg" id="tableSeg">
+            <button type="button" class="on" data-f="attention" onclick="setTableFilter('attention')">주의만</button>
+            <button type="button" data-f="all" onclick="setTableFilter('all')">전체</button>
+          </div>
+          <div class="table-wrap" id="tableWrap" style="display:none">
+            <table>
+              <thead>
+                <tr>
+                  <th>항목</th>
+                  <th>내 수치</th>
+                  <th>참고 구간</th>
+                  <th>상태</th>
+                  <th>이전 대비</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+          <p class="muted" id="tableHint">필요할 때만 표로 확인하세요. 기본은 요약·위치·추이입니다.</p>
+        </div>
+
+        <p class="disclaimer">
+          본 화면은 병원 엑셀 적재 결과를 이해하기 쉽게 보여주는 데모입니다.
+          연령대별 생활습관 권고·레퍼런스는 교육용 참고이며 의학적 진단·처방이 아닙니다.
+          이상 소견이 있거나 증상이 있으면 의료기관 상담을 권장합니다.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const STATUS_LABEL = {
+      ok: "정상",
+      caution: "주의",
+      risk: "위험",
+      low: "낮음",
+      unknown: "—",
+    };
+    const HABIT_META = {
+      exercise: { e: "🏃", n: "운동 인증", d: "걷기·유산소로 혈압·혈당 관리" },
+      diet: { e: "🥗", n: "식단 인증", d: "오늘 한 끼부터 가볍게" },
+      water: { e: "💧", n: "수분 인증", d: "알림톡 1초로도 가능" },
+    };
+
+    let examId = null;
+    let categoryId = "diabetes";
+    let metricId = "fbs";
+    let tableFilter = "attention";
+    let tableOpen = false;
+
+    function fmtDate(iso) {
+      if (!iso) return "—";
+      const p = iso.split("-");
+      return p[0] + "." + p[1] + "." + p[2];
+    }
+
+    function summary() {
+      const s = HabitDemo.load();
+      return HabitDemo.getCheckupSummary(s.checkup || HabitDemo.defaultCheckup(), examId);
+    }
+
+    function currentMetric(sum) {
+      return sum.rows.find((r) => r.id === metricId) || sum.rows[0];
+    }
+
+    function setExam(id) {
+      examId = id;
+      const sum = summary();
+      const inCat = sum.rows.filter((r) => r.category === categoryId);
+      const prefer = inCat.find((r) => r.status === "caution" || r.status === "risk" || r.status === "low") || inCat[0] || sum.rows[0];
+      if (prefer) metricId = prefer.id;
+      paint();
+    }
+
+    function setCategory(id) {
+      categoryId = id;
+      const sum = summary();
+      const inCat = sum.rows.filter((r) => r.category === id);
+      const prefer = inCat.find((r) => r.status === "caution" || r.status === "risk" || r.status === "low") || inCat[0];
+      if (prefer) metricId = prefer.id;
+      paint();
+    }
+
+    function setMetric(id) {
+      metricId = id;
+      const sum = summary();
+      const m = sum.rows.find((r) => r.id === id);
+      if (m) categoryId = m.category;
+      paint();
+      document.getElementById("metricName").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function setTableFilter(f) {
+      tableFilter = f;
+      document.querySelectorAll("#tableSeg button").forEach((b) => {
+        b.classList.toggle("on", b.getAttribute("data-f") === f);
+      });
+      paintTable(summary());
+    }
+
+    function toggleTable() {
+      tableOpen = !tableOpen;
+      document.getElementById("tableWrap").style.display = tableOpen ? "block" : "none";
+      document.getElementById("tableHint").style.display = tableOpen ? "none" : "block";
+      document.getElementById("toggleTable").textContent = tableOpen ? "표 접기" : "표로 보기";
+    }
+
+    function goHabit() {
+      location.href = "user.html";
+    }
+
+    function openHabit(cat) {
+      location.href = "user.html#habit=" + encodeURIComponent(cat || "exercise");
+    }
+
+    function openContent(id) {
+      location.href = "user.html#content=" + encodeURIComponent(id || "");
+    }
+
+    function openChallenge(id) {
+      location.href = "user.html#challenge=" + encodeURIComponent(id || "");
+    }
+
+    function gaugePosition(m) {
+      const v = m.value;
+      if (v == null) return 50;
+      const min = Math.min(m.low, v) - Math.abs(m.high - m.low) * 0.35;
+      const maxCaution = m.cautionHigh != null ? m.cautionHigh : m.high * 1.25;
+      const max = Math.max(maxCaution, v) + Math.abs(m.high - m.low) * 0.2;
+      const pct = ((v - min) / (max - min)) * 100;
+      return Math.max(4, Math.min(96, pct));
+    }
+
+    function paintGauge(m) {
+      const marker = document.getElementById("gaugeMarker");
+      marker.style.left = gaugePosition(m) + "%";
+      marker.className = "marker " + (m.status || "ok");
+      const range =
+        m.low != null && m.high != null
+          ? "참고 " + m.low + "–" + m.high + " " + m.unit
+          : "";
+      document.getElementById("gaugeCaption").innerHTML =
+        "<b>내 위치</b> · " +
+        (m.value != null ? m.value + " " + m.unit : "—") +
+        (range ? " / " + range : "") +
+        (m.personAgeNote || "");
+    }
+
+    function paintTrend(sum, m) {
+      const svg = document.getElementById("trendSvg");
+      const W = 560, H = 160, padL = 36, padR = 16, padT = 16, padB = 28;
+      const points = m.history.map((h) => {
+        const exam = sum.exams.find((e) => e.id === h.examId);
+        return { exam: exam, value: h.value };
+      }).filter((p) => p.exam);
+      if (!points.length) {
+        svg.innerHTML = "";
+        return;
+      }
+      const vals = points.map((p) => p.value);
+      const yMin = Math.min(m.low, ...vals) - Math.abs(m.high - m.low) * 0.25;
+      const yMax = Math.max(m.cautionHigh != null ? m.cautionHigh : m.high, ...vals) + Math.abs(m.high - m.low) * 0.25;
+      const xAt = (i) => padL + (i * (W - padL - padR)) / Math.max(points.length - 1, 1);
+      const yAt = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * (H - padT - padB);
+      const bandY1 = yAt(m.high);
+      const bandY2 = yAt(m.low);
+      const line = points.map((p, i) => (i ? "L" : "M") + xAt(i) + " " + yAt(p.value)).join(" ");
+      let dots = "";
+      let labels = "";
+      points.forEach((p, i) => {
+        const year = p.exam.date.slice(0, 4);
+        dots += '<circle cx="' + xAt(i) + '" cy="' + yAt(p.value) + '" r="5" fill="#2F6FED" stroke="#fff" stroke-width="2"/>';
+        labels +=
+          '<text x="' + xAt(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#6B7280">' +
+          year +
+          "</text>";
+        labels +=
+          '<text x="' + xAt(i) + '" y="' + (yAt(p.value) - 10) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1A1D24">' +
+          p.value +
+          "</text>";
+      });
+      svg.innerHTML =
+        '<rect x="' + padL + '" y="' + Math.min(bandY1, bandY2) + '" width="' + (W - padL - padR) +
+        '" height="' + Math.abs(bandY2 - bandY1) + '" fill="#BBF7D0" opacity="0.55"/>' +
+        '<line x1="' + padL + '" y1="' + bandY1 + '" x2="' + (W - padR) + '" y2="' + bandY1 +
+        '" stroke="#22A06B" stroke-dasharray="4 3" stroke-width="1"/>' +
+        '<path d="' + line + '" fill="none" stroke="#2F6FED" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        dots + labels;
+    }
+
+    function paintActions(m) {
+      const habits = (m.habitLinks || []).map((k) => {
+        const meta = HABIT_META[k];
+        if (!meta) return "";
+        return (
+          '<button class="action" type="button" onclick="openHabit(\'' + k + '\')">' +
+          '<div class="e">' + meta.e + '</div><div class="n">' + meta.n + '</div>' +
+          '<div class="d">' + meta.d + '</div></button>'
+        );
+      }).join("");
+      const challenges = (m.challengeIds || []).slice(0, 1).map((id) => {
+        const s = HabitDemo.load();
+        const ch = (s.challenges || []).find((c) => c.id === id);
+        if (!ch) return "";
+        return (
+          '<button class="action" type="button" onclick="openChallenge(\'' + id + '\')">' +
+          '<div class="e">' + (ch.emoji || "🏁") + '</div><div class="n">챌린지 · ' + ch.title + '</div>' +
+          '<div class="d">' + (ch.desc || "참여하고 포인트 받기") + '</div></button>'
+        );
+      }).join("");
+      document.getElementById("habitActions").innerHTML =
+        habits + challenges ||
+        '<button class="action" type="button" onclick="goHabit()"><div class="e">🏠</div><div class="n">앱 홈</div><div class="d">오늘 목표로 이동</div></button>';
+
+      const s = HabitDemo.load();
+      const contents = (m.contentIds || []).map((id) => (s.contents || []).find((c) => c.id === id)).filter(Boolean);
+      document.getElementById("contentActions").innerHTML = contents.map((c) =>
+        '<div class="content-item"><div><div class="n">' + c.emoji + " " + c.title + '</div>' +
+        '<div class="s">' + c.tag + " · " + c.time + " · " + c.blurb + '</div></div>' +
+        '<button class="btn btn-sm" type="button" onclick="openContent(\'' + c.id + '\')">보기</button></div>'
+      ).join("");
+    }
+
+    function paintTable(sum) {
+      const rows = sum.rows.filter((r) =>
+        tableFilter === "all" ? true : r.status === "caution" || r.status === "risk" || r.status === "low"
+      );
+      document.getElementById("tableBody").innerHTML = rows.map((r) => {
+        const delta =
+          r.delta == null ? "—" : (r.delta > 0 ? "+" : "") + r.delta;
+        return (
+          '<tr class="clickable' + (r.id === metricId ? " on" : "") + '" onclick="setMetric(\'' + r.id + '\')">' +
+          "<td>" + r.name + "</td>" +
+          "<td><b>" + (r.value != null ? r.value : "—") + "</b> " + r.unit + "</td>" +
+          "<td>" + r.low + "–" + r.high + "</td>" +
+          '<td><span class="pill ' + r.status + '">' + STATUS_LABEL[r.status] + "</span></td>" +
+          "<td>" + delta + "</td></tr>"
+        );
+      }).join("") || '<tr><td colspan="5" class="muted">표시할 항목이 없습니다.</td></tr>';
+    }
+
+    function paintHero(sum) {
+      const n = sum.attention.length;
+      const worst = sum.attention.some((a) => a.status === "risk")
+        ? "risk"
+        : n > 0
+          ? "caution"
+          : "ok";
+      const band = sum.ageBandMeta || HabitDemo.AGE_BAND_META[sum.ageBand] || {};
+      const sentence =
+        worst === "ok"
+          ? sum.person.name + "님, 이번 검진은 전반적으로 참고 구간이에요."
+          : sum.person.name +
+            "님은 현재 <b>" +
+            (worst === "risk" ? "위험" : "주의") +
+            " " +
+            n +
+            "항목</b>이 있어요. <span>먼저 아래 항목부터 확인해 보세요.</span>";
+      const age = sum.person.age;
+      document.getElementById("hero").innerHTML =
+        '<div class="hero-top"><div>' +
+        '<div class="kicker">내 검진 결과 · ' + age + "세 · " + (band.label || "") + "</div>" +
+        "<h1>" + sum.person.name + "님의 " + sum.exam.typeLabel + "</h1>" +
+        '<div class="meta">' + fmtDate(sum.exam.date) + " · " + sum.exam.org +
+        " · 연령 맞춤 생활습관 참고 적용</div></div></div>" +
+        '<div class="status-line ' + worst + '">' + sentence + "</div>" +
+        '<div class="tag-row">' +
+        '<span class="tag type">' + sum.exam.typeLabel + "</span>" +
+        '<span class="tag">' + age + "세 기준</span>" +
+        (n
+          ? sum.attention
+              .slice(0, 4)
+              .map(
+                (a) =>
+                  '<button class="tag ' +
+                  (a.status === "risk" ? "risk" : "warn") +
+                  '" type="button" style="border:0;cursor:pointer" onclick="setMetric(\'' +
+                  a.id +
+                  "')\">" +
+                  a.name +
+                  "</button>"
+              )
+              .join("")
+          : '<span class="tag ok">이상 항목 없음</span>') +
+        "</div>" +
+        '<div class="age-demo">' +
+        "<span>데모 · 연령대 미리보기</span>" +
+        '<button type="button" class="' + (age === 34 ? "on" : "") + '" onclick="previewAge(34)">34세</button>' +
+        '<button type="button" class="' + (age === 45 ? "on" : "") + '" onclick="previewAge(45)">45세</button>' +
+        '<button type="button" class="' + (age === 55 ? "on" : "") + '" onclick="previewAge(55)">55세</button>' +
+        "</div>";
+    }
+
+    function previewAge(age) {
+      HabitDemo.setCheckupAge(age);
+      paint();
+    }
+
+    function paintGuide(m, sum) {
+      const g = m.guide || HabitDemo.resolveLifestyleGuide(m, m.status, sum.person.age, sum.person.sex);
+      document.getElementById("guideAgePill").textContent =
+        sum.person.age + "세 · " + g.bandLabel + " 맞춤 안내";
+      document.getElementById("metricTip").textContent = g.headline || m.tip || "—";
+      document.getElementById("guideActions").innerHTML = (g.actions || [])
+        .map((a) => "<li>" + a + "</li>")
+        .join("");
+      document.getElementById("guideRefs").innerHTML = (g.refs || [])
+        .map((r) => "<p>· " + r + "</p>")
+        .join("");
+      document.getElementById("guideDisc").textContent =
+        g.disclaimer || "의학적 진단·처방이 아닌 생활습관 참고 안내입니다.";
+    }
+
+    function paint() {
+      HabitDemo.applyTheme();
+      const sum = summary();
+      if (!examId) examId = sum.exam.id;
+
+      paintHero(sum);
+
+      document.getElementById("examList").innerHTML = sum.exams
+        .map(
+          (e) =>
+            '<button type="button" class="exam-item' +
+            (e.id === sum.exam.id ? " on" : "") +
+            '" onclick="setExam(\'' +
+            e.id +
+            "')\"><div class=\"d\">" +
+            fmtDate(e.date) +
+            '</div><div class="s">' +
+            e.typeLabel +
+            " · " +
+            e.org +
+            "</div></button>"
+        )
+        .join("");
+
+      document.getElementById("attnCount").textContent = sum.attention.length ? sum.attention.length + "건" : "";
+      document.getElementById("attnEmpty").style.display = sum.attention.length ? "none" : "block";
+      document.getElementById("attnList").innerHTML = sum.attention
+        .map(
+          (a) =>
+            '<button type="button" class="attn' +
+            (a.id === metricId ? " on" : "") +
+            '" onclick="setMetric(\'' +
+            a.id +
+            "')\"><div><div class=\"n\">" +
+            a.name +
+            '</div><div class="v">' +
+            a.value +
+            " " +
+            a.unit +
+            "</div></div><span class=\"pill " +
+            a.status +
+            '">' +
+            STATUS_LABEL[a.status] +
+            "</span></button>"
+        )
+        .join("");
+
+      document.getElementById("cats").innerHTML = sum.categories
+        .map((c) => {
+          const count = sum.rows.filter(
+            (r) => r.category === c.id && (r.status === "caution" || r.status === "risk" || r.status === "low")
+          ).length;
+          return (
+            '<button type="button" class="' +
+            (c.id === categoryId ? "on" : "") +
+            '" onclick="setCategory(\'' +
+            c.id +
+            "')\">" +
+            c.icon +
+            " " +
+            c.label +
+            (count ? " · " + count : "") +
+            "</button>"
+          );
+        })
+        .join("");
+
+      const inCat = sum.rows.filter((r) => r.category === categoryId);
+      document.getElementById("metricList").innerHTML = inCat
+        .map(
+          (r) =>
+            '<button type="button" class="metric-chip' +
+            (r.id === metricId ? " on" : "") +
+            '" onclick="setMetric(\'' +
+            r.id +
+            "')\"><span class=\"n\">" +
+            r.name +
+            '</span><span class="v">' +
+            (r.value != null ? r.value + " " + r.unit : "—") +
+            " · " +
+            STATUS_LABEL[r.status] +
+            "</span></button>"
+        )
+        .join("");
+
+      let m = currentMetric(sum);
+      if (!m || m.category !== categoryId) {
+        m = inCat[0] || sum.rows[0];
+        metricId = m.id;
+      }
+      const cat = sum.categories.find((c) => c.id === m.category);
+      document.getElementById("metricCat").textContent = (cat ? cat.label + " · " : "") + sum.exam.typeLabel;
+      document.getElementById("metricName").textContent = m.name;
+      const badge = document.getElementById("metricBadge");
+      badge.className = "badge " + m.status;
+      badge.textContent = STATUS_LABEL[m.status];
+      document.getElementById("metricValue").textContent = m.value != null ? m.value : "—";
+      document.getElementById("metricUnit").textContent = m.unit || "";
+      const deltaEl = document.getElementById("metricDelta");
+      if (m.delta == null) {
+        deltaEl.style.display = "none";
+      } else {
+        deltaEl.style.display = "inline-block";
+        deltaEl.className = "delta " + (m.delta > 0 ? "up" : m.delta < 0 ? "down" : "");
+        deltaEl.textContent =
+          "이전 대비 " + (m.delta > 0 ? "+" : "") + m.delta + " " + m.unit;
+      }
+
+      m.personAgeNote = " · " + sum.person.age + "세 기준";
+      paintGauge(m);
+      paintTrend(sum, m);
+      paintGuide(m, sum);
+      paintActions(m);
+      paintTable(sum);
+    }
+
+    HabitDemo.applyTheme();
+    const boot = HabitDemo.getCheckupSummary(HabitDemo.load().checkup || HabitDemo.defaultCheckup());
+    examId = boot.exam.id;
+    const firstAttn = boot.attention[0];
+    if (firstAttn) {
+      metricId = firstAttn.id;
+      categoryId = firstAttn.category;
+    }
+    paint();
+  </script>
+</body>
+</html>

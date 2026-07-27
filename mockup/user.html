@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>임직원 앱 · Habit Tracker POC</title>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <script src="demo-store.js"></script>
+  <style>
+    :root {
+      --bg: #F7F8FA; --surface: #FFFFFF; --border: #E6E8EC;
+      --text: #1A1D24; --muted: #6B7280; --faint: #9CA3AF;
+      --primary: #2F6FED; --primary-soft: #E8F0FE;
+      --success: #22A06B; --warning: #D97706; --danger: #E5484D; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: #E8ECF1; color: var(--text); min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; padding: 20px 12px 40px;
+    }
+    .chrome {
+      width: min(1100px, 100%); display: flex; gap: 20px; align-items: flex-start;
+      justify-content: center; flex-wrap: wrap;
+    }
+    .side { flex: 1; min-width: 240px; max-width: 340px; padding-top: 8px; }
+    .side a { color: var(--primary); text-decoration: none; font-size: 13px; font-weight: 600; }
+    .side h1 { font-size: 22px; margin: 12px 0 8px; letter-spacing: -0.02em; }
+    .side p { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 12px; }
+    .side .box {
+      font-size: 12px; color: var(--muted); line-height: 1.65;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    }
+    .side .box strong { color: var(--text); }
+    .tenant-mini { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .tenant-mini button {
+      border: 1px solid var(--border); background: #fff; border-radius: 8px;
+      padding: 6px 8px; font-size: 11px; cursor: pointer; font-family: inherit;
+    }
+    .tenant-mini button.on { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+    .phone {
+      width: 390px; max-width: 100%; background: #111; border-radius: 32px; padding: 10px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.15);
+    }
+    .app {
+      background: var(--bg); border-radius: 24px; height: 760px; overflow: hidden;
+      position: relative; display: flex; flex-direction: column;
+    }
+    .app-header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .logo {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    }
+    .points-chip {
+      font-size: 12px; font-weight: 700; background: var(--primary-soft); color: var(--primary);
+      padding: 6px 10px; border-radius: 999px; cursor: pointer; border: 0; font-family: inherit;
+    }
+    .scroll { flex: 1; overflow-y: auto; padding: 12px 14px 90px; -webkit-overflow-scrolling: touch; }
+    .view { display: none; animation: in .2s ease; }
+    .view.active { display: block; }
+    @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .privacy-mini {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #F0F7FF; border: 1px solid #D6E6FF; border-radius: 12px; padding: 8px 10px;
+      font-size: 11px; color: #345; line-height: 1.4; margin-bottom: 12px;
+    }
+    .privacy-mini button {
+      flex: 0 0 auto; border: 0; background: #fff; border: 1px solid #D6E6FF;
+      border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700;
+      color: var(--primary); cursor: pointer; font-family: inherit;
+    }
+    .hello { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    .goal-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .goal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer;
+      min-height: 88px;
+    }
+    .goal:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .goal.done { border-color: #B7E4C7; background: #F3FBF6; }
+    .goal .e { font-size: 20px; }
+    .goal .t { font-size: 11px; color: var(--muted); margin: 4px 0 4px; }
+    .goal .s { font-size: 11px; font-weight: 700; }
+    .goal .prog {
+      margin-top: 6px; height: 4px; background: #EEF1F5; border-radius: 99px; overflow: hidden;
+    }
+    .goal .prog > i { display: block; height: 100%; background: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 0; cursor: pointer; font-family: inherit; font-weight: 700;
+      border-radius: 12px; padding: 13px 16px; font-size: 14px; width: 100%;
+      min-height: 44px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; border-radius: 9px; min-height: 36px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-row .btn { flex: 1; }
+    .recap {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; margin: 12px 0; display: flex; gap: 10px; align-items: center;
+    }
+    .recap .ico { font-size: 28px; }
+    .recap .t { font-size: 13px; font-weight: 700; }
+    .recap .d { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .section-title {
+      font-size: 13px; font-weight: 700; margin: 14px 0 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-title span, .section-title button {
+      color: var(--primary); font-weight: 600; font-size: 12px; cursor: pointer;
+      border: 0; background: transparent; font-family: inherit;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 10px; position: relative;
+    }
+    .empty {
+      text-align: center; padding: 22px 14px; color: var(--muted); font-size: 13px; line-height: 1.5;
+      border: 1px dashed var(--border); border-radius: 12px; background: #fff;
+    }
+    .empty .e { font-size: 28px; margin-bottom: 8px; }
+    .feed-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .feed-body { font-size: 14px; line-height: 1.45; margin-bottom: 10px; }
+    .thumb {
+      height: 120px; border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+      position: relative; display: grid; place-items: center;
+    }
+    .thumb.salad {
+      background:
+        radial-gradient(circle at 30% 40%, #7CB342 0 12%, transparent 13%),
+        radial-gradient(circle at 55% 35%, #FF8A65 0 10%, transparent 11%),
+        radial-gradient(circle at 70% 55%, #FFD54F 0 9%, transparent 10%),
+        linear-gradient(160deg, #E8F5E9, #F1F8E9 60%, #FFF8E1);
+    }
+    .thumb.walk { background: linear-gradient(180deg, #90CAF9 0 42%, #C8E6C9 42% 70%, #A5D6A7 70%); }
+    .thumb .cap {
+      position: absolute; left: 8px; bottom: 8px; background: rgba(26,29,36,.72);
+      color: #fff; font-size: 10px; padding: 4px 7px; border-radius: 6px;
+    }
+    .react { display: flex; gap: 6px; flex-wrap: wrap; }
+    .react button {
+      border: 1px solid var(--border); background: #fff; border-radius: 999px;
+      padding: 8px 10px; font-size: 12px; cursor: pointer; font-family: inherit; min-height: 36px;
+    }
+    .react button.on { background: var(--primary-soft); border-color: #C9DBFF; }
+    .tabs {
+      position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px 10px;
+    }
+    .tabs button {
+      border: 0; background: transparent; font-family: inherit; font-size: 10px;
+      color: var(--faint); cursor: pointer; padding: 8px 2px; min-height: 48px;
+    }
+    .tabs button.active { color: var(--primary); font-weight: 700; }
+    .tabs .ico { display: block; font-size: 18px; margin-bottom: 2px; }
+    .rank-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 0;
+      border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .rank-row:last-child { border-bottom: 0; }
+    .rank-n { width: 28px; font-weight: 800; color: var(--muted); }
+    .rank-row.top .rank-n { color: var(--warning); }
+    .bar { height: 8px; background: #EEF1F5; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar > i { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+    .chips { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .chips button {
+      border: 1px solid var(--border); background: #fff; border-radius: 999px;
+      padding: 8px 12px; font-size: 12px; cursor: pointer; font-family: inherit; min-height: 36px;
+    }
+    .chips button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .mall-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .product {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; text-align: center; position: relative;
+    }
+    .product .e { font-size: 28px; }
+    .product .n { font-size: 13px; font-weight: 600; margin: 6px 0 2px; }
+    .product .p { font-size: 12px; color: var(--primary); font-weight: 700; margin-bottom: 8px; }
+    .toast {
+      position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(12px);
+      background: #1A1D24; color: #fff; font-size: 13px; font-weight: 600;
+      padding: 10px 14px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: .25s; z-index: 40; white-space: nowrap; max-width: 92%;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .celeb {
+      position: absolute; inset: 0; background: rgba(247,248,250,.94);
+      display: none; align-items: center; justify-content: center; flex-direction: column;
+      z-index: 35; text-align: center;
+    }
+    .celeb.show { display: flex; }
+    .celeb .big { font-size: 54px; animation: pop .4s ease; }
+    .float-pts {
+      position: absolute; left: 50%; top: 42%; transform: translate(-50%, 20px);
+      color: var(--success); font-weight: 800; font-size: 18px; opacity: 0; pointer-events: none; z-index: 36;
+    }
+    .float-pts.show { animation: floatUp 1s ease forwards; }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 24px); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -36px); }
+    }
+    @keyframes pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .sheet-bg {
+      position: absolute; inset: 0; background: rgba(20,24,32,.35);
+      display: none; z-index: 28; align-items: flex-end;
+    }
+    .sheet-bg.show { display: flex; }
+    .sheet {
+      width: 100%; background: var(--surface); border-radius: 18px 18px 0 0;
+      border-top: 1px solid var(--border); padding: 16px 16px 24px;
+      max-height: 88%; overflow-y: auto; animation: sheetIn .22s ease;
+    }
+    @keyframes sheetIn { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+    .sheet h3 { font-size: 16px; margin-bottom: 6px; }
+    .sheet .desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+    .sheet-handle {
+      width: 36px; height: 4px; background: #E6E8EC; border-radius: 99px; margin: 0 auto 12px;
+    }
+    .field, .select {
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; font-size: 14px; font-family: inherit; margin-bottom: 10px; background: #fff;
+      min-height: 44px;
+    }
+    .label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 6px; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .mode-grid button {
+      border: 1px solid var(--border); background: #fff; border-radius: 10px;
+      padding: 10px 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit;
+      min-height: 44px; color: var(--text);
+    }
+    .mode-grid button.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .toggle {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 0; font-size: 13px; border-top: 1px solid var(--border); margin-top: 4px;
+    }
+    .toggle input { width: 18px; height: 18px; }
+    .diff {
+      display: flex; gap: 6px; margin-bottom: 10px;
+    }
+    .diff button {
+      flex: 1; border: 1px solid var(--border); background: #fff; border-radius: 8px;
+      padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .diff button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ledger-item {
+      display: flex; justify-content: space-between; gap: 8px; padding: 10px 0;
+      border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .ledger-item:last-child { border-bottom: 0; }
+    .ledger-item .pos { color: var(--success); font-weight: 700; }
+    .ledger-item .neg { color: var(--danger); font-weight: 700; }
+    .privacy-list { list-style: none; margin: 8px 0 12px; }
+    .privacy-list li {
+      display: flex; gap: 8px; align-items: flex-start; font-size: 13px;
+      padding: 8px 0; border-bottom: 1px solid var(--border); line-height: 1.4;
+    }
+    .privacy-list li:last-child { border-bottom: 0; }
+    .ok { color: var(--success); font-weight: 800; }
+    .no { color: var(--danger); font-weight: 800; }
+    .lock {
+      position: absolute; inset: 0; background: rgba(247,248,250,.88);
+      display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 5;
+    }
+    .lock .inner {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px 16px; max-width: 260px;
+    }
+    .soon-pill {
+      display: inline-block; font-size: 10px; font-weight: 700; background: #FFF4E5;
+      color: var(--warning); padding: 3px 7px; border-radius: 999px;
+    }
+    .sync-banner {
+      font-size: 11px; color: var(--success); background: #EAF7F0; border: 1px solid #C6E9D5;
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; display: none;
+    }
+    .sync-banner.show { display: block; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px;
+    }
+    .log-item:last-child { border-bottom: 0; }
+    .flow-story {
+      background: linear-gradient(160deg, #F7FAFF 0%, #FFF 55%, #F4FFF8 100%);
+      border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    }
+    .flow-story .cheer {
+      font-size: 13px; font-weight: 700; line-height: 1.4; margin-bottom: 4px;
+    }
+    .flow-story .cheer-sub { font-size: 11px; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
+    .flow-days {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch;
+    }
+    .flow-day {
+      flex: 0 0 auto; width: 44px; text-align: center;
+    }
+    .flow-day .bubble {
+      width: 40px; height: 40px; margin: 0 auto 4px; border-radius: 14px;
+      display: grid; place-items: center; font-size: 16px;
+      background: #EEF1F5; border: 1px solid transparent;
+    }
+    .flow-day.full .bubble { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
+    .flow-day.mid .bubble { background: #EEF4FF; }
+    .flow-day .lbl { font-size: 9px; color: var(--faint); font-weight: 700; }
+    .flow-day .pct { font-size: 10px; font-weight: 800; color: var(--primary); }
+    .flow-line {
+      height: 28px; display: flex; align-items: flex-end; gap: 2px; margin-top: 4px;
+    }
+    .flow-line b {
+      flex: 1; background: var(--primary-soft); border-radius: 3px 3px 1px 1px;
+      position: relative; min-width: 0;
+    }
+    .flow-line b::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+      height: var(--h, 40%); background: var(--primary); border-radius: inherit;
+    }
+    .log-summary {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .log-summary .chip {
+      font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .log-summary .chip.soft { background: #F1F3F5; color: var(--muted); }
+    .log-timeline { display: flex; flex-direction: column; gap: 0; }
+    .log-row {
+      display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: start;
+      padding: 10px 0; border-bottom: 1px solid var(--border); position: relative;
+    }
+    .log-row:last-child { border-bottom: 0; }
+    .log-row .av {
+      width: 36px; height: 36px; border-radius: 12px; background: var(--primary-soft);
+      display: grid; place-items: center; font-size: 16px;
+    }
+    .log-row .title { font-size: 13px; font-weight: 700; }
+    .log-row .meta { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .log-row .pts { font-size: 12px; font-weight: 800; color: var(--success); white-space: nowrap; }
+    .care-card {
+      border: 1px solid #D6E6FF; background: linear-gradient(135deg, #F5F9FF, #FFF);
+      border-radius: 14px; padding: 14px; margin-bottom: 10px;
+    }
+    .care-card .kicker { font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .care-card .t { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+    .care-card .d { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
+    .care-card .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .helpline {
+      background: #FFF8F0; border: 1px solid #F5E0C0; border-radius: 12px;
+      padding: 10px 12px; font-size: 12px; line-height: 1.5; color: #6B4A1E; margin: 10px 0;
+    }
+    .screen-q {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff;
+    }
+    .screen-q .q { font-size: 13px; font-weight: 700; margin-bottom: 8px; line-height: 1.4; }
+    .screen-opts { display: flex; flex-direction: column; gap: 6px; }
+    .screen-opts label {
+      display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--text);
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+    }
+    .screen-opts label:has(input:checked) {
+      border-color: var(--primary); background: var(--primary-soft);
+    }
+    .screen-result {
+      text-align: center; padding: 8px 4px 4px;
+    }
+    .screen-result .lv {
+      display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 10px;
+      border-radius: 999px; margin-bottom: 8px;
+    }
+    .screen-result .lv.ok { background: #EAF7F0; color: var(--success); }
+    .screen-result .lv.mid { background: #FFF4E5; color: var(--warning); }
+    .screen-result .lv.hi { background: #FEF2F2; color: var(--danger); }
+    .src {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .src.app { background: #EEF1F5; color: var(--muted); }
+    .onboard {
+      position: absolute; inset: 0; background: var(--bg); z-index: 45;
+      display: none; flex-direction: column; padding: 24px 18px;
+    }
+    .onboard.show { display: flex; }
+    .onboard h2 { font-size: 22px; margin: 24px 0 8px; }
+    .onboard p { font-size: 14px; color: var(--muted); line-height: 1.55; margin-bottom: 20px; }
+    .check {
+      display: flex; gap: 8px; align-items: flex-start; font-size: 12px;
+      color: var(--muted); margin: 12px 0 18px; line-height: 1.45;
+    }
+    .heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+    .heat i { aspect-ratio: 1; border-radius: 4px; background: #EEF1F5; }
+    .heat i.on { background: var(--primary); }
+    .heat i.mid { background: #A8C4F8; }
+    .confirm-box {
+      background: #FAFBFC; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px;
+      font-size: 13px; line-height: 1.55;
+    }
+    .confirm-box b { color: var(--text); }
+    .muted { color: var(--muted); font-size: 12px; }
+    /* dashboard / timeline / rank */
+    .dash-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 12px;
+    }
+    .dash-nav button {
+      border: 1px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 10px 4px; font-family: inherit; cursor: pointer; min-height: 64px;
+    }
+    .dash-nav .e { font-size: 18px; display: block; }
+    .dash-nav .l { font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+    .content-scroll {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .content-card {
+      flex: 0 0 148px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; text-align: left; cursor: pointer;
+      font-family: inherit; color: inherit;
+    }
+    .content-card .e { font-size: 22px; }
+    .content-card .t { font-size: 12px; font-weight: 700; margin: 6px 0 4px; line-height: 1.3; }
+    .content-card .m { font-size: 11px; color: var(--muted); }
+    .peek {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+    }
+    .peek .h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .peek .h b { font-size: 12px; }
+    .peek .h span { font-size: 11px; color: var(--primary); font-weight: 700; }
+    .cat-row {
+      display: grid; grid-template-columns: 56px 1fr 40px; gap: 8px; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .cat-row:last-child { border-bottom: 0; }
+    .cat-row .name { font-size: 12px; font-weight: 700; }
+    .cat-row .meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .cat-block {
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .cat-block:last-child { border-bottom: 0; }
+    .cat-block .head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;
+    }
+    .cat-block .head .name { font-size: 13px; font-weight: 700; }
+    .cat-block .head .pct { font-size: 13px; font-weight: 800; color: var(--primary); }
+    .month-cal { width: 100%; max-width: 100%; overflow: hidden; }
+    .month-cal .cal-stats {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 11px; color: var(--muted);
+    }
+    .month-cal .cal-stats span b { color: var(--ink); font-weight: 700; }
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; width: 100%;
+    }
+    .cal-grid .dow {
+      font-size: 9px; color: var(--faint); text-align: center; font-weight: 700; padding: 0 0 4px;
+      line-height: 1;
+    }
+    .cal-grid .cell {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; aspect-ratio: 1; min-width: 0; min-height: 0;
+      border-radius: 6px; background: #EEF1F5;
+      font-size: 9px; font-weight: 700; color: var(--faint); font-style: normal;
+      box-sizing: border-box;
+    }
+    .cal-grid .cell.on { background: var(--primary); color: #fff; }
+    .cal-grid .cell.mid { background: #A8C4F8; color: #1a3a7a; }
+    .week-dots {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; align-items: center;
+    }
+    .week-dots .cell {
+      display: block; width: 100%; aspect-ratio: 1; max-width: 16px; margin: 0 auto;
+      border-radius: 5px; background: #EEF1F5; font-size: 0;
+    }
+    .week-dots .cell.on { background: var(--primary); }
+    .week-dots .cell.mid { background: #A8C4F8; }
+    .dot-row { display: none; }
+    .tl-legend-swatch {
+      display: inline-block; width: 8px; height: 8px; border-radius: 2px; vertical-align: middle; margin-right: 2px;
+    }
+    .member-banner {
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.45; margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .member-banner.corp { background: #EAF7F0; border-color: #C6E9D5; color: #1B5E3B; }
+    .member-banner.warn { background: #FFF4E5; border-color: #F5E0C0; color: #9A5B00; }
+    .member-banner.info { background: #F0F7FF; border-color: #D6E6FF; color: #345; }
+    .member-banner .actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .lock-soft {
+      position: relative; border-radius: 12px; overflow: hidden;
+    }
+    .lock-soft .veil {
+      position: absolute; inset: 0; background: rgba(247,248,250,.88);
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 16px; z-index: 2;
+    }
+    .lock-soft .veil .box {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; max-width: 260px;
+      font-size: 12px; line-height: 1.45;
+    }
+    .challenge-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 8px; background: #fff;
+    }
+    .challenge-card .top { display: flex; gap: 8px; align-items: flex-start; }
+    .challenge-card .top .e { font-size: 24px; }
+    .challenge-card .title { font-size: 13px; font-weight: 700; }
+    .challenge-card .desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .challenge-card .foot {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px;
+    }
+    .seg {
+      display: flex; background: #F1F3F5; border-radius: 10px; padding: 3px; margin-bottom: 10px;
+    }
+    .seg button {
+      flex: 1; border: 0; background: transparent; font-family: inherit; font-size: 12px;
+      font-weight: 700; padding: 8px 6px; border-radius: 8px; cursor: pointer; color: var(--muted);
+      min-height: 36px;
+    }
+    .seg button.on { background: #fff; color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+    .me-tag {
+      font-size: 10px; font-weight: 700; color: var(--primary); background: var(--primary-soft);
+      padding: 2px 6px; border-radius: 999px; margin-left: 4px;
+    }
+    @media (max-width: 820px) { .side { max-width: 100%; order: 2; } .phone { order: 1; } }
+  </style>
+</head>
+<body>
+  <div class="chrome">
+    <div class="side">
+      <a href="index.html">← 데모 허브</a>
+      <h1>임직원 사용자 앱</h1>
+      <p>개인 대시보드 · 카테고리별 타임라인 · 부서/챌린지 랭킹까지 고도화된 User 전용 화면입니다.</p>
+      <div class="tenant-mini" id="tenantMini"></div>
+      <div class="box">
+        <strong>시연 팁</strong><br/>
+        1) 홈에서 검진 결과 → 요약·게이지·추이<br/>
+        2) 주의 항목 → 습관·챌린지·콘텐츠 연계<br/>
+        3) 타임라인·랭킹·인증으로 이어가기<br/>
+        4) PC/모바일 폭을 바꿔 반응형 확인
+      </div>
+      <p style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" type="button" onclick="startOnboard()">온보딩</button>
+        <a class="btn btn-ghost btn-sm" href="alimtalk.html" style="text-decoration:none">알림톡</a>
+        <a class="btn btn-ghost btn-sm" href="admin.html" style="text-decoration:none">Admin</a>
+      </p>
+    </div>
+
+    <div class="phone">
+      <div class="app" id="app">
+        <div class="onboard" id="onboard"><div id="obStep"></div></div>
+
+        <div class="app-header">
+          <div class="brand"><div class="logo" data-tenant-logo>A</div> <span data-tenant-product>Acme Habit</span></div>
+          <button class="points-chip" id="pointsChip" type="button" onclick="go('my'); openLedger()">1,240P</button>
+        </div>
+
+        <div class="scroll">
+          <!-- HOME -->
+          <div class="view active" data-view="home">
+            <div class="sync-banner" id="syncBanner"></div>
+            <div class="member-banner info" id="memberBanner"></div>
+            <div class="privacy-mini">
+              <span>🔒 개인 기록은 회사에 공개되지 않습니다</span>
+              <button type="button" onclick="openPrivacy()">자세히</button>
+            </div>
+            <div class="hello" id="hello">안녕하세요</div>
+            <div class="sub" id="homeSub">오늘 목표</div>
+
+            <div class="dash-nav">
+              <button type="button" onclick="go('timeline')"><span class="e">📅</span><span class="l">타임라인</span></button>
+              <button type="button" onclick="go('feed')"><span class="e">💬</span><span class="l">피드</span></button>
+              <button type="button" onclick="go('rank')"><span class="e">🏆</span><span class="l">랭킹</span></button>
+              <button type="button" onclick="go('my')"><span class="e">🎁</span><span class="l">리워드</span></button>
+            </div>
+
+            <div class="section-title" style="margin-top:0">
+              오늘 목표
+              <button type="button" onclick="openGoals()">설정 · 편집</button>
+            </div>
+            <div class="goal-grid" id="goalGrid"></div>
+
+            <button class="btn btn-primary" type="button" id="mainCta" onclick="openCheckin()">✅ 인증하기</button>
+            <div class="btn-row">
+              <button class="btn btn-ghost btn-sm" type="button" style="width:100%" onclick="openCheckin('water','quick')">수분 1초</button>
+              <button class="btn btn-ghost btn-sm" type="button" style="width:100%" onclick="go('timeline')">흐름 보기</button>
+            </div>
+
+            <div class="recap" id="weekRecap" onclick="go('timeline')" style="cursor:pointer">
+              <div class="ico">📅</div>
+              <div>
+                <div class="t">이번 주 리캡</div>
+                <div class="d" id="weekRecapText">—</div>
+              </div>
+            </div>
+
+            <div class="section-title">내 챌린지 <button type="button" onclick="go('rank'); setRankTab('challenge')">전체 보기</button></div>
+            <div id="homeChallenges"></div>
+
+            <div class="section-title">내 검진 결과</div>
+            <div class="care-card" id="homeCheckupCard" style="cursor:pointer" onclick="location.href='checkup-result.html'">
+              <div class="kicker">국가검진 · 종합검진 · 본인만 열람</div>
+              <div class="t">🩺 검진 결과 한눈에 보기</div>
+              <div class="d" id="homeCheckupBlurb">주의 항목 요약, 참고 구간 위치, 회차 추이를 확인해요. 표는 필요할 때만.</div>
+              <div class="actions">
+                <button class="btn btn-primary btn-sm" type="button" style="width:auto" onclick="event.stopPropagation();location.href='checkup-result.html'">결과 보기</button>
+                <button class="btn btn-ghost btn-sm" type="button" style="width:auto" onclick="event.stopPropagation();go('timeline')">습관 흐름</button>
+              </div>
+            </div>
+
+            <div class="section-title">마음 건강 케어</div>
+            <div class="care-card" id="homeCareCard">
+              <div class="kicker">자가점검 · 개인만 보관</div>
+              <div class="t">🌿 우울·위기예방 자가진단</div>
+              <div class="d">최근 기분을 가볍게 살펴보고, 필요할 때 도움을 받을 수 있는 길을 안내해요. 결과는 회사에 공유되지 않습니다.</div>
+              <div class="actions">
+                <button class="btn btn-primary btn-sm" type="button" style="width:auto" onclick="openScreening('phq2')">우울 점검</button>
+                <button class="btn btn-ghost btn-sm" type="button" style="width:auto" onclick="openScreening('crisis')">마음위기 점검</button>
+              </div>
+            </div>
+
+            <div class="section-title">건강 콘텐츠</div>
+            <div class="content-scroll" id="homeContents"></div>
+
+            <div class="section-title">한눈에 보기</div>
+            <div class="peek" onclick="go('timeline')">
+              <div class="h"><b>📅 타임라인 미리보기</b><span>더보기</span></div>
+              <div id="homeTimelinePeek" class="muted">항목별 주간 달성 흐름</div>
+            </div>
+            <div class="peek" onclick="go('rank')">
+              <div class="h"><b>🏆 우리 부서 순위</b><span>랭킹</span></div>
+              <div id="homeRankPeek" class="muted">—</div>
+            </div>
+            <div class="peek" onclick="go('feed')">
+              <div class="h"><b>💬 사내 피드</b><span>응원하기</span></div>
+              <div class="muted">익명으로 가볍게 응원·공유</div>
+            </div>
+          </div>
+
+          <!-- TIMELINE -->
+          <div class="view" data-view="timeline">
+            <div class="hello" style="font-size:16px">일과 타임라인</div>
+            <div class="sub">인증 항목별 주간·월간 진행과 흐름</div>
+            <div class="seg" id="tlPeriod">
+              <button type="button" class="on" data-p="week" onclick="setTlPeriod('week')">주간</button>
+              <button type="button" data-p="month" onclick="setTlPeriod('month')">월간</button>
+            </div>
+            <div class="chips" id="tlCatChips">
+              <button type="button" class="on" data-c="all" onclick="setTlCat('all')">전체</button>
+              <button type="button" data-c="exercise" onclick="setTlCat('exercise')">🏃‍♂️</button>
+              <button type="button" data-c="diet" onclick="setTlCat('diet')">🥗</button>
+              <button type="button" data-c="water" onclick="setTlCat('water')">💧</button>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;gap:8px">
+                <div style="font-size:12px;font-weight:700" id="tlTitle">항목별 달성</div>
+                <div class="muted" id="tlLegend" style="font-size:10px;text-align:right;line-height:1.4">
+                  <span class="tl-legend-swatch" style="background:var(--primary)"></span>달성
+                  <span class="tl-legend-swatch" style="background:#A8C4F8;margin-left:6px"></span>부분
+                  <span class="tl-legend-swatch" style="background:#EEF1F5;margin-left:6px"></span>없음
+                </div>
+              </div>
+              <div style="font-size:10px;color:var(--faint);margin-bottom:8px" id="tlDaysLabel">월 화 수 목 금 토 일</div>
+              <div id="tlCatRows"></div>
+            </div>
+            <div class="card">
+              <div style="font-size:13px;font-weight:700;margin-bottom:4px">나의 하루 리듬</div>
+              <div class="muted" style="margin-bottom:8px" id="tlFlowCaption">선택한 기간의 달성 강도</div>
+              <div id="tlFlow"></div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px">
+                <div style="font-size:13px;font-weight:700">오늘 내가 남긴 발자국</div>
+                <button class="btn btn-ghost btn-sm" type="button" style="width:auto;padding:4px 8px" onclick="openCheckin()">+ 인증</button>
+              </div>
+              <div class="muted" style="margin-bottom:8px;font-size:11px">알림톡·앱 인증이 시간순으로 쌓여요. 잘한 순간을 다시 확인해 보세요.</div>
+              <div id="logList"></div>
+            </div>
+          </div>
+
+          <!-- FEED -->
+          <div class="view" data-view="feed">
+            <div class="chips" id="feedChips">
+              <button type="button" class="on" data-scope="public" onclick="setScope(this,'public')">공개 커뮤니티</button>
+              <button type="button" data-scope="in" onclick="setScope(this,'in')">사내</button>
+              <button type="button" data-scope="out" onclick="setScope(this,'out')">사외</button>
+            </div>
+            <div id="feedPublic">
+              <div class="card">
+                <div class="feed-head"><span>🌱가벼운하루 · 공개</span><span>1시간 전</span></div>
+                <div class="feed-body">오늘도 물 한 잔부터! 통합회원도 함께해요 💧</div>
+                <div class="react">
+                  <button type="button" onclick="react(this)">👏 8</button>
+                  <button type="button" onclick="nudge(this)">콕 찌르기</button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="feed-head"><span>🏃‍♂️월요병탈출 · 공개</span><span>어제</span></div>
+                <div class="feed-body">점심 산책 인증 — 공개 커뮤니티에 공유했어요.</div>
+                <div class="react">
+                  <button type="button" onclick="react(this)">🔥 5</button>
+                </div>
+              </div>
+            </div>
+            <div id="feedCorpWrap">
+              <div id="feedList">
+                <div class="card">
+                  <div class="feed-head"><span id="feedNick">🥗열정적인샐러드 · 사내</span><span>방금</span></div>
+                  <div class="thumb salad"><span class="cap">개인 보관 · 회사 비공개</span></div>
+                  <div class="feed-body">샐러드 인증! 칼로리는 비공개로 올렸어요.</div>
+                  <div class="react">
+                    <button type="button" onclick="react(this)">🔥 3</button>
+                    <button type="button" onclick="react(this)">👏 1</button>
+                    <button type="button" onclick="react(this)">❤️ 2</button>
+                    <button type="button" onclick="nudge(this)">콕 찌르기</button>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="feed-head"><span>💧맑은물방울 · 사내</span><span>18분 전</span></div>
+                  <div class="feed-body">물 2L 달성! 여러분도 파이팅</div>
+                  <div class="react">
+                    <button type="button" onclick="react(this)">🔥 9</button>
+                    <button type="button" onclick="nudge(this)">콕 찌르기</button>
+                  </div>
+                </div>
+              </div>
+              <div id="feedSoon" class="card" style="display:none;min-height:220px">
+                <div class="lock">
+                  <div class="inner">
+                    <div class="soon-pill">Coming Soon · Phase 2</div>
+                    <h4 style="margin-top:8px">🌐 사외 통합 피드</h4>
+                    <p style="font-size:12px;color:var(--muted);margin-top:6px">상용화 로드맵에 포함되어 있습니다.</p>
+                  </div>
+                </div>
+              </div>
+              <div id="feedCorpLock" class="lock-soft" style="display:none;min-height:200px">
+                <div style="height:180px;opacity:.3;filter:blur(1px);padding:12px">사내 피드 미리보기…</div>
+                <div class="veil"><div class="box" id="feedLockMsg">기업 회원·운영기간 내에만 사내 커뮤니티를 이용할 수 있습니다.</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RANK -->
+          <div class="view" data-view="rank">
+            <div class="hello" style="font-size:16px">리더보드</div>
+            <div class="sub">실명 비공개 · 익명 닉네임 · 부서 집계</div>
+            <div class="seg" id="rankSeg">
+              <button type="button" class="on" data-r="personal" onclick="setRankTab('personal')">개인</button>
+              <button type="button" data-r="dept" onclick="setRankTab('dept')">부서</button>
+              <button type="button" data-r="challenge" onclick="setRankTab('challenge')">챌린지</button>
+            </div>
+            <div id="rankPersonal">
+              <div class="card" id="personalRankList"></div>
+            </div>
+            <div id="rankDept" style="display:none">
+              <div class="card" id="deptRankList"></div>
+              <p class="muted" style="margin-top:8px">부서명은 공개되지만 개인 식별 정보는 포함되지 않습니다.</p>
+            </div>
+            <div id="rankChallenge" style="display:none">
+              <div class="section-title" style="margin-top:0">참여 가능한 챌린지</div>
+              <div id="challengeList"></div>
+              <div class="section-title">챌린지 순위 <span id="chRankTitle" style="font-weight:600;color:var(--muted)"></span></div>
+              <div class="card" id="challengeRankList"></div>
+            </div>
+          </div>
+
+          <!-- MY -->
+          <div class="view" data-view="my">
+            <div class="hello" style="font-size:16px">마이</div>
+            <div class="sub">보유 <b id="bal">1,240P</b></div>
+
+            <div class="section-title" style="margin-top:0">
+              🎁 포인트 몰
+              <button type="button" onclick="openLedger()">포인트 내역</button>
+            </div>
+            <div class="lock-soft" id="mallWrap" style="min-height:120px">
+              <div class="mall-grid" id="mallGrid">
+                <div class="product">
+                  <div class="e">☕</div><div class="n">스타벅스</div><div class="p">3,000P</div>
+                  <button class="btn btn-primary btn-sm" type="button" onclick="openRedeem(3000,'스타벅스 아메리카노')">교환</button>
+                </div>
+                <div class="product">
+                  <div class="e">🎬</div><div class="n">영화 관람권</div><div class="p">5,000P</div>
+                  <button class="btn btn-primary btn-sm" type="button" onclick="openRedeem(5000,'영화 관람권')">교환</button>
+                </div>
+                <div class="product">
+                  <div class="e">🍗</div><div class="n">치킨 쿠폰</div><div class="p">8,000P</div>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="openRedeem(8000,'치킨 쿠폰')">교환</button>
+                </div>
+                <div class="product" style="min-height:140px">
+                  <div class="lock" style="border-radius:12px">
+                    <div class="inner" style="padding:12px">
+                      <div class="soon-pill">Phase 2</div>
+                      <h4 style="margin-top:6px">자동 기프티콘</h4>
+                      <p style="font-size:11px;color:var(--muted)">API 초 단위 발송</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div id="mallLock" class="veil" style="display:none">
+                <div class="box">기업 포인트몰은 소속·운영기간 내 기업 회원만 이용할 수 있습니다.<br/>기본 습관 기록·공개 커뮤니티는 계속 이용 가능합니다.</div>
+              </div>
+            </div>
+
+            <div class="section-title">쿠폰 보관함</div>
+            <div class="card" id="vault"></div>
+
+            <div class="section-title">내 검진 결과</div>
+            <div class="care-card" style="cursor:pointer" onclick="location.href='checkup-result.html'">
+              <div class="kicker">국가 · 종합 · Privacy by Design</div>
+              <div class="t">🩺 검진 결과 다시 보기</div>
+              <div class="d">주의 항목·참고 구간·회차 추이. 결과는 본인에게만 보입니다.</div>
+              <div class="actions">
+                <button class="btn btn-primary btn-sm" type="button" style="width:auto" onclick="event.stopPropagation();location.href='checkup-result.html'">결과 조회</button>
+              </div>
+            </div>
+
+            <div class="section-title">마음 건강 케어</div>
+            <div class="care-card">
+              <div class="kicker">자가진단 · Privacy by Design</div>
+              <div class="t">💙 우울 · 자살예방 자가점검</div>
+              <div class="d">진단이 아니라 돌봄을 위한 점검입니다. 결과는 본인에게만 보이며, 위기 시 상담 안내를 함께 드려요.</div>
+              <div class="actions">
+                <button class="btn btn-primary btn-sm" type="button" style="width:auto" onclick="openScreening('phq2')">우울 자가점검</button>
+                <button class="btn btn-ghost btn-sm" type="button" style="width:auto" onclick="openScreening('crisis')">마음위기 점검</button>
+              </div>
+            </div>
+            <div class="card" id="myScreenResults">
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px">최근 점검 기록</div>
+              <div class="muted" id="screenResultEmpty">아직 점검 기록이 없습니다.</div>
+              <div id="screenResultList"></div>
+            </div>
+
+            <div class="card">
+              <div style="font-size:13px;font-weight:700">닉네임 · 소속</div>
+              <div style="font-size:14px;margin:6px 0" id="nickLabel">🥗열정적인샐러드</div>
+              <div class="muted" id="memberMeta" style="margin-bottom:8px">—</div>
+              <button class="btn btn-ghost btn-sm" type="button" style="width:auto" onclick="toast('닉네임 변경 (월 2회)')">닉네임 변경</button>
+              <button class="btn btn-ghost btn-sm" type="button" style="width:auto;margin-left:6px" onclick="openPrivacy()">프라이버시</button>
+              <button class="btn btn-primary btn-sm" type="button" style="width:auto;margin-left:6px" onclick="openSwitchOrg()">소속 전환</button>
+            </div>
+
+            <div class="card" style="background:#F7F8FA">
+              <div style="font-size:12px;font-weight:700;margin-bottom:8px">데모: 회원 상태 미리보기</div>
+              <div class="btn-row">
+                <button class="btn btn-ghost btn-sm" type="button" style="width:100%" onclick="HabitDemo.setDemoMembership('corporate'); paint(); toast('기업 회원 모드')">기업회원</button>
+                <button class="btn btn-ghost btn-sm" type="button" style="width:100%" onclick="HabitDemo.setDemoMembership('public'); paint(); toast('통합회원 모드')">통합회원</button>
+              </div>
+            </div>
+
+            <div class="card" id="restCard" style="background:#FFF8F0;border-color:#F5E0C0">
+              <div style="font-size:13px;font-weight:700;margin-bottom:4px">😮‍💨 번아웃 케어</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px" id="restDesc">휴식 모드·목표 하향 제안</div>
+              <button class="btn btn-ghost btn-sm" type="button" onclick="openRest()" style="width:auto">제안 보기</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="active" data-tab="home" onclick="go('home')"><span class="ico">🏠</span>홈</button>
+          <button type="button" data-tab="timeline" onclick="go('timeline')"><span class="ico">📅</span>타임라인</button>
+          <button type="button" data-tab="feed" onclick="go('feed')"><span class="ico">💬</span>피드</button>
+          <button type="button" data-tab="rank" onclick="go('rank')"><span class="ico">🏆</span>랭킹</button>
+          <button type="button" data-tab="my" onclick="go('my')"><span class="ico">🎁</span>마이</button>
+        </div>
+
+        <!-- sheets -->
+        <div class="sheet-bg" id="sheetBg" onclick="if(event.target===this)closeSheets()">
+          <div class="sheet" id="sheet" onclick="event.stopPropagation()"></div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+        <div class="float-pts" id="floatPts">+10P</div>
+        <div class="celeb" id="celeb">
+          <div class="big">✅</div>
+          <div style="font-size:20px;font-weight:800;margin:8px 0">인증 완료!</div>
+          <div style="color:var(--muted);font-size:14px">👏 잘하고 있어요!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let checkinCat = "water";
+    let checkinMode = "quick";
+    let pendingRedeem = null;
+    let goalEditKey = "water";
+    let tlPeriod = "week";
+    let tlCat = "all";
+    let rankTab = "personal";
+    let activeChallengeId = "ch-water7";
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toast._tm);
+      toast._tm = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function go(name) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.dataset.view === name));
+      document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      closeSheets();
+      paint();
+    }
+
+    function closeSheets() {
+      document.getElementById("sheetBg").classList.remove("show");
+    }
+
+    function openSheet(html) {
+      document.getElementById("sheet").innerHTML = `<div class="sheet-handle"></div>` + html;
+      document.getElementById("sheetBg").classList.add("show");
+      HabitDemo.applyTheme();
+    }
+
+    function paintTenants() {
+      const s = HabitDemo.load();
+      const box = document.getElementById("tenantMini");
+      box.innerHTML = "";
+      Object.values(HabitDemo.TENANTS).forEach((t) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = s.tenantId === t.id ? "on" : "";
+        b.textContent = t.name;
+        b.onclick = () => { HabitDemo.setTenant(t.id); paint(); };
+        box.appendChild(b);
+      });
+    }
+
+    function paintGoals(s) {
+      const grid = document.getElementById("goalGrid");
+      const keys = ["exercise", "diet", "water"];
+      grid.innerHTML = keys.map((k) => {
+        const cfg = s.goalConfigs[k];
+        if (!cfg.enabled) {
+          return `<button type="button" class="goal" onclick="openGoals('${k}')" style="opacity:.55">
+            <div class="e">${cfg.emoji}</div><div class="t">${cfg.title}</div><div class="s">꺼짐</div>
+          </button>`;
+        }
+        const done = !!s.goals[k];
+        const prog = s.progress[k] || 0;
+        const pct = Math.min(100, Math.round((prog / (cfg.target || 1)) * 100));
+        const status = done ? "완료" : (k === "water" ? `${prog}/${cfg.target}${cfg.unit}` : "남음");
+        return `<button type="button" class="goal ${done ? "done" : ""}" onclick="openCheckin('${k}')">
+          <div class="e">${cfg.emoji}</div>
+          <div class="t">${cfg.title}</div>
+          <div class="s">${status}</div>
+          <div class="prog"><i style="width:${done ? 100 : pct}%"></i></div>
+        </button>`;
+      }).join("");
+    }
+
+    let feedScope = "public";
+
+    function calCell(v, dayNum) {
+      const cls = v >= 1 ? "on" : v > 0 ? "mid" : "";
+      if (dayNum != null) {
+        return `<span class="cell ${cls}" title="${dayNum}일">${dayNum}</span>`;
+      }
+      return `<span class="cell ${cls}"></span>`;
+    }
+
+    function weekDotsHtml(arr) {
+      return `<div class="week-dots">${arr.map((v) => calCell(v)).join("")}</div>`;
+    }
+
+    function monthCalHtml(arr) {
+      const days = arr.slice(0, 28);
+      const done = days.filter((v) => v >= 1).length;
+      const partial = days.filter((v) => v > 0 && v < 1).length;
+      const miss = days.length - done - partial;
+      const dow = ["월","화","수","목","금","토","일"].map((d) => `<div class="dow">${d}</div>`).join("");
+      const cells = days.map((v, i) => calCell(v, i + 1)).join("");
+      return `<div class="month-cal">
+        <div class="cal-stats">
+          <span>달성 <b>${done}</b></span>
+          <span>부분 <b>${partial}</b></span>
+          <span>미달성 <b>${miss}</b></span>
+        </div>
+        <div class="cal-grid">${dow}${cells}</div>
+      </div>`;
+    }
+
+    function flowHtml(arr) {
+      const sample = arr.length > 14 ? arr.filter((_, i) => i % 2 === 0) : arr;
+      return `<div class="flow-line">${sample.map((v) => {
+        const h = Math.max(12, Math.round(v * 100));
+        return `<b style="--h:${h}%"></b>`;
+      }).join("")}</div>`;
+    }
+
+    function flowCheer(avg) {
+      if (avg >= 0.8) return { title: "리듬이 아주 좋아요해요 ✨", sub: "꾸준함이 쌓이고 있어요. 오늘도 가벼운 한 걸음이면 충분해요." };
+      if (avg >= 0.5) return { title: "잘 이어가고 있어요 🌱", sub: "완벽한 날만 모을 필요는 없어요. 부분 달성도 소중한 기록입니다." };
+      if (avg > 0) return { title: "천천히, 다시 시작해도 괜찮아요 🌤️", sub: "쉬는 날도 흐름의 일부예요. 오늘은 가장 쉬운 항목부터 해볼까요?" };
+      return { title: "오늘의 첫 발자국을 남겨볼까요? 👣", sub: "작은 인증 하나가 흐름을 바꿔 줘요." };
+    }
+
+    function flowDayEmoji(v) {
+      if (v >= 1) return "😄";
+      if (v >= 0.5) return "🙂";
+      if (v > 0) return "🌤️";
+      return "·";
+    }
+
+    function paintFlowStory(s, periodData, keys) {
+      const flowBox = document.getElementById("tlFlow");
+      const caption = document.getElementById("tlFlowCaption");
+      const labels = tlPeriod === "month"
+        ? Array.from({ length: 14 }, (_, i) => (i * 2 + 1) + "일")
+        : ["월", "화", "수", "목", "금", "토", "일"];
+
+      let combined = [];
+      keys.forEach((k) => {
+        const arr = periodData[k] || [];
+        arr.forEach((v, i) => { combined[i] = (combined[i] || 0) + v; });
+      });
+      const denom = Math.max(keys.length, 1);
+      combined = combined.map((v) => v / denom);
+      if (tlPeriod === "month" && combined.length > 14) {
+        combined = combined.filter((_, i) => i % 2 === 0).slice(0, 14);
+      } else if (tlPeriod === "week") {
+        combined = combined.slice(0, 7);
+      }
+
+      const avg = combined.length ? combined.reduce((a, b) => a + b, 0) / combined.length : 0;
+      const cheer = flowCheer(avg);
+      caption.textContent = tlCat === "all"
+        ? (tlPeriod === "month" ? "한 달의 리듬을 한눈에" : "이번 주 나의 리듬")
+        : `${s.goalConfigs[tlCat].emoji} ${s.goalConfigs[tlCat].title} 리듬`;
+
+      const days = combined.map((v, i) => {
+        const cls = v >= 0.85 ? "full" : v > 0.2 ? "mid" : "";
+        return `<div class="flow-day ${cls}">
+          <div class="bubble">${flowDayEmoji(v)}</div>
+          <div class="lbl">${labels[i] || (i + 1)}</div>
+          <div class="pct">${Math.round(v * 100)}%</div>
+        </div>`;
+      }).join("");
+
+      let detail = "";
+      if (tlCat === "all") {
+        detail = keys.map((k) => {
+          const arr = periodData[k] || [];
+          const done = arr.filter((v) => v >= 1).length;
+          return `<div style="margin-top:10px">
+            <div class="muted" style="margin-bottom:4px">${s.goalConfigs[k].emoji} ${s.goalConfigs[k].title} · ${done}일 달성</div>
+            ${flowHtml(arr)}
+          </div>`;
+        }).join("");
+      } else {
+        detail = `<div style="margin-top:10px">${flowHtml(periodData[tlCat] || [])}</div>`;
+      }
+
+      flowBox.innerHTML = `
+        <div class="flow-story">
+          <div class="cheer">${cheer.title}</div>
+          <div class="cheer-sub">${cheer.sub}</div>
+          <div class="flow-days">${days}</div>
+        </div>
+        ${detail}`;
+    }
+
+    function setTlPeriod(p) {
+      tlPeriod = p;
+      document.querySelectorAll("#tlPeriod button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
+      paintTimeline(HabitDemo.load());
+    }
+
+    function setTlCat(c) {
+      tlCat = c;
+      document.querySelectorAll("#tlCatChips button").forEach((b) => b.classList.toggle("on", b.dataset.c === c));
+      paintTimeline(HabitDemo.load());
+    }
+
+    function paintTimeline(s) {
+      const periodData = (s.timeline && s.timeline[tlPeriod]) || {};
+      const keys = tlCat === "all" ? ["exercise", "diet", "water"] : [tlCat];
+      const isMonth = tlPeriod === "month";
+      document.getElementById("tlTitle").textContent = isMonth ? "항목별 월간 달성" : "항목별 주간 달성";
+      document.getElementById("tlDaysLabel").textContent = isMonth
+        ? "최근 28일 · 날짜 번호 캘린더 (월→일)"
+        : "이번 주 · 월 화 수 목 금 토 일";
+      // 월간+전체는 화면이 길어지므로 카테고리별 요약 카드 + 상세는 칩으로
+      if (isMonth && tlCat === "all") {
+        document.getElementById("tlCatRows").innerHTML = keys.map((k) => {
+          const cfg = s.goalConfigs[k];
+          const arr = (periodData[k] || []).slice(0, 28);
+          const done = arr.filter((v) => v >= 1).length;
+          const pct = Math.round((done / Math.max(arr.length, 1)) * 100);
+          return `<button type="button" class="cat-block" style="width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--border);cursor:pointer;font:inherit;padding:12px 0"
+            onclick="setTlCat('${k}')">
+            <div class="head" style="margin-bottom:6px">
+              <div>
+                <div class="name">${cfg.emoji} ${cfg.title}</div>
+                <div class="meta" style="font-size:11px;color:var(--muted)">${done}/28일 달성 · 탭하여 캘린더 보기</div>
+              </div>
+              <div class="pct">${pct}%</div>
+            </div>
+            <div class="bar"><i style="width:${pct}%"></i></div>
+          </button>`;
+        }).join("");
+      } else {
+        document.getElementById("tlCatRows").innerHTML = keys.map((k) => {
+          const cfg = s.goalConfigs[k];
+          const arr = periodData[k] || [];
+          const done = arr.filter((v) => v >= 1).length;
+          const partial = arr.filter((v) => v > 0 && v < 1).length;
+          const pct = Math.round((done / Math.max(arr.length, 1)) * 100);
+          if (isMonth) {
+            return `<div class="cat-block">
+              <div class="head">
+                <div>
+                  <div class="name">${cfg.emoji} ${cfg.title}</div>
+                  <div class="meta" style="font-size:11px;color:var(--muted)">최근 4주 · 달성률 ${pct}%</div>
+                </div>
+                <div class="pct">${pct}%</div>
+              </div>
+              ${monthCalHtml(arr)}
+            </div>`;
+          }
+          return `<div class="cat-block">
+            <div class="head">
+              <div>
+                <div class="name">${cfg.emoji} ${cfg.title}</div>
+                <div class="meta" style="font-size:11px;color:var(--muted)">${done}일 달성 · ${partial}일 부분</div>
+              </div>
+              <div class="pct">${pct}%</div>
+            </div>
+            ${weekDotsHtml(arr.slice(0, 7))}
+          </div>`;
+        }).join("");
+      }
+
+      paintFlowStory(s, periodData, keys);
+
+      const peek = document.getElementById("homeTimelinePeek");
+      if (peek) {
+        const week = (s.timeline && s.timeline.week) || {};
+        peek.innerHTML = ["exercise", "diet", "water"].map((k) => {
+          const arr = week[k] || [];
+          const d = arr.filter((v) => v >= 1).length;
+          return `${s.goalConfigs[k].emoji}${d}/7`;
+        }).join(" · ");
+      }
+    }
+
+    function paintMembership(s) {
+      const access = HabitDemo.getAccess(s);
+      const banner = document.getElementById("memberBanner");
+      if (!banner) return;
+      banner.className = "member-banner " + (access.corporate ? "corp" : access.reason === "public" ? "info" : "warn");
+      let actions = "";
+      if (!access.corporate) {
+        actions = `<div class="actions">
+          <button class="btn btn-primary btn-sm" type="button" onclick="openSwitchOrg()">기업 소속 연결/전환</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="go('feed'); setScope(null,'public')">공개 커뮤니티</button>
+        </div>`;
+      } else {
+        actions = `<div class="actions">
+          <button class="btn btn-ghost btn-sm" type="button" onclick="openSwitchOrg()">다른 기업으로 전환</button>
+        </div>`;
+      }
+      banner.innerHTML = `<b>${access.corporate ? "기업 회원" : "기본/제한 모드"}</b><br/>${access.label}${actions}`;
+
+      const meta = document.getElementById("memberMeta");
+      if (meta) {
+        meta.textContent = access.corporate
+          ? `${HabitDemo.tenant(s).name} · ${s.department || "-"} · ${s.periodStart} ~ ${s.periodEnd}`
+          : `통합회원(소속 없음) · 닉네임/습관/공개 커뮤니티만 이용`;
+      }
+
+      // mall lock
+      const mallGrid = document.getElementById("mallGrid");
+      const mallLock = document.getElementById("mallLock");
+      if (mallGrid && mallLock) {
+        mallGrid.style.opacity = access.corporate ? "1" : "0.4";
+        mallGrid.style.pointerEvents = access.corporate ? "auto" : "none";
+        mallLock.style.display = access.corporate ? "none" : "flex";
+      }
+
+      const homeRank = document.getElementById("homeRankPeek");
+      if (homeRank && !access.corporate) {
+        homeRank.textContent = "부서 랭킹 · 기업 회원 전용";
+      }
+
+      // feed corp lock
+      const feedLockMsg = document.getElementById("feedLockMsg");
+      if (feedLockMsg) feedLockMsg.textContent = access.label + " — 사내 커뮤니티는 기업 회원·운영기간 내만 가능합니다.";
+
+      applyFeedScope(access);
+      applyRankLocks(access);
+    }
+
+    function applyFeedScope(access) {
+      const pub = document.getElementById("feedPublic");
+      const list = document.getElementById("feedList");
+      const soon = document.getElementById("feedSoon");
+      const lock = document.getElementById("feedCorpLock");
+      const corpWrap = document.getElementById("feedCorpWrap");
+      if (!pub) return;
+      if (feedScope === "public") {
+        pub.style.display = "block";
+        if (corpWrap) corpWrap.style.display = "none";
+      } else {
+        pub.style.display = "none";
+        if (corpWrap) corpWrap.style.display = "block";
+        if (feedScope === "out") {
+          if (list) list.style.display = "none";
+          if (soon) soon.style.display = "block";
+          if (lock) lock.style.display = "none";
+        } else {
+          if (soon) soon.style.display = "none";
+          if (access.corporate) {
+            if (list) list.style.display = "block";
+            if (lock) lock.style.display = "none";
+          } else {
+            if (list) list.style.display = "none";
+            if (lock) lock.style.display = "block";
+          }
+        }
+      }
+    }
+
+    function applyRankLocks(access) {
+      const dept = document.getElementById("rankDept");
+      if (!dept) return;
+      if (rankTab !== "dept") return;
+      if (access.corporate) {
+        const existing = dept.querySelector(".lock-soft");
+        if (existing) existing.remove();
+      } else if (!dept.querySelector(".lock-soft")) {
+        const veil = document.createElement("div");
+        veil.className = "lock-soft";
+        veil.style.minHeight = "160px";
+        veil.innerHTML = `<div class="veil"><div class="box">부서별 랭킹은 기업 소속·운영기간 내 회원만 참여할 수 있습니다.<br/>개인 습관 기록과 공개 커뮤니티는 이용 가능합니다.</div></div>`;
+        dept.appendChild(veil);
+      }
+    }
+
+    function setScope(btn, scope) {
+      feedScope = scope || "public";
+      document.querySelectorAll("#feedChips button").forEach((b) => {
+        b.classList.toggle("on", b.dataset.scope === feedScope);
+      });
+      if (btn) {
+        btn.parentElement.querySelectorAll("button").forEach((b) => b.classList.remove("on"));
+        btn.classList.add("on");
+      }
+      applyFeedScope(HabitDemo.getAccess());
+    }
+
+    function openSwitchOrg() {
+      const codes = Object.values(HabitDemo.TENANTS).map((t) => `${t.code} (${t.name})`).join(" · ");
+      openSheet(`
+        <h3>🏢 소속 전환 / 기업 연결</h3>
+        <p class="desc">기업 코드와 인증 정보(이메일·사번·휴대전화)를 입력하면 새 기업 서비스로 전환됩니다. 전환 후 기존 기업 접속은 불가합니다.</p>
+        <div class="muted" style="margin-bottom:8px">데모 코드: ${codes}</div>
+        <div class="label">기업 코드</div>
+        <input class="field" id="swCode" placeholder="예: BETA-WELL" />
+        <div class="label">회사 이메일</div>
+        <input class="field" id="swEmail" placeholder="you@company.com" />
+        <div class="label">사번</div>
+        <input class="field" id="swEmp" placeholder="사번" />
+        <div class="label">휴대전화</div>
+        <input class="field" id="swPhone" placeholder="010-0000-0000" />
+        <button class="btn btn-primary" type="button" onclick="submitSwitchOrg()">전환 후 이용하기</button>
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets()">취소</button>
+      `);
+    }
+
+    function submitSwitchOrg() {
+      const r = HabitDemo.switchAffiliation({
+        code: document.getElementById("swCode").value,
+        email: document.getElementById("swEmail").value,
+        empNo: document.getElementById("swEmp").value,
+        phone: document.getElementById("swPhone").value,
+      });
+      if (!r.ok) { toast(r.error); return; }
+      closeSheets();
+      paint();
+      toast(`${r.tenant.name}으로 전환 완료 · 이전 기업 접속 차단`);
+      go("home");
+    }
+
+    function setRankTab(tab) {
+      const access = HabitDemo.getAccess();
+      if (tab === "dept" && !access.corporate) {
+        toast("부서 랭킹은 기업 소속·운영기간 내 회원만 이용할 수 있습니다");
+      }
+      rankTab = tab;
+      document.querySelectorAll("#rankSeg button").forEach((b) => b.classList.toggle("on", b.dataset.r === tab));
+      document.getElementById("rankPersonal").style.display = tab === "personal" ? "block" : "none";
+      document.getElementById("rankDept").style.display = tab === "dept" ? "block" : "none";
+      document.getElementById("rankChallenge").style.display = tab === "challenge" ? "block" : "none";
+      paintRank(HabitDemo.load());
+      applyRankLocks(access);
+    }
+
+    function paintRank(s) {
+      const personal = s.personalRanks || [];
+      document.getElementById("personalRankList").innerHTML = personal.map((r, i) => `
+        <div class="rank-row ${i === 0 ? "top" : ""}">
+          <div class="rank-n">${i === 0 ? "👑1" : i + 1}</div>
+          <div style="flex:1">${r.nick}${r.me ? '<span class="me-tag">나</span>' : ""}</div>
+          <b>${r.score}pt</b>
+        </div>`).join("");
+
+      const depts = s.deptRanks || [];
+      document.getElementById("deptRankList").innerHTML = depts.map((d, i) => `
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span>${i + 1}. ${d.name}${d.me ? '<span class="me-tag">우리 팀</span>' : ""}</span>
+            <b>${d.rate}%</b>
+          </div>
+          <div class="bar"><i style="width:${d.rate}%"></i></div>
+        </div>`).join("");
+
+      const homeRank = document.getElementById("homeRankPeek");
+      if (homeRank) {
+        const me = depts.find((d) => d.me) || depts[0];
+        const idx = depts.findIndex((d) => d.me) + 1;
+        homeRank.textContent = me ? `${me.name} ${idx}위 · 달성률 ${me.rate}%` : "부서 순위 준비 중";
+      }
+
+      paintChallenges(s);
+    }
+
+    function paintChallenges(s) {
+      const list = document.getElementById("challengeList");
+      const home = document.getElementById("homeChallenges");
+      const cards = (s.challenges || []).map((ch) => {
+        const j = (s.joinedChallenges && s.joinedChallenges[ch.id]) || {};
+        const joined = !!j.joined;
+        const prog = j.progress || 0;
+        const pct = Math.round((prog / ch.days) * 100);
+        return `<div class="challenge-card">
+          <div class="top">
+            <div class="e">${ch.emoji}</div>
+            <div style="flex:1">
+              <div class="title">${ch.title}</div>
+              <div class="desc">${ch.desc} · ${ch.participants}명 참여 · 보상 ${ch.reward}P</div>
+              ${joined ? `<div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+                <div class="muted" style="margin-top:4px">${prog}/${ch.days} 진행</div>` : ""}
+            </div>
+          </div>
+          <div class="foot">
+            <button class="btn btn-ghost btn-sm" type="button" onclick="selectChallenge('${ch.id}')">순위 보기</button>
+            ${joined
+              ? `<button class="btn btn-ghost btn-sm" type="button" onclick="doLeaveChallenge('${ch.id}')">참여 중</button>`
+              : `<button class="btn btn-primary btn-sm" type="button" onclick="doJoinChallenge('${ch.id}')">참여하기</button>`}
+          </div>
+        </div>`;
+      }).join("");
+      if (list) list.innerHTML = cards;
+
+      if (home) {
+        const joined = (s.challenges || []).filter((ch) => s.joinedChallenges?.[ch.id]?.joined);
+        const show = (joined.length ? joined : s.challenges.slice(0, 2)).slice(0, 2);
+        home.innerHTML = show.map((ch) => {
+          const j = s.joinedChallenges?.[ch.id] || {};
+          const joinedFlag = !!j.joined;
+          const prog = j.progress || 0;
+          return `<div class="challenge-card" onclick="go('rank'); setRankTab('challenge'); selectChallenge('${ch.id}')" style="cursor:pointer">
+            <div class="top">
+              <div class="e">${ch.emoji}</div>
+              <div>
+                <div class="title">${ch.title}</div>
+                <div class="desc">${joinedFlag ? `${prog}/${ch.days} 진행 중` : "홈에서 바로 참여해 보세요"}</div>
+              </div>
+            </div>
+          </div>`;
+        }).join("") || `<div class="empty"><div class="e">🏁</div>아직 참여한 챌린지가 없어요</div>`;
+      }
+
+      if (!activeChallengeId && s.challenges?.[0]) activeChallengeId = s.challenges[0].id;
+      const ranks = (s.challengeRanks && s.challengeRanks[activeChallengeId]) || [];
+      const ch = (s.challenges || []).find((c) => c.id === activeChallengeId);
+      const titleEl = document.getElementById("chRankTitle");
+      if (titleEl) titleEl.textContent = ch ? `· ${ch.title}` : "";
+      const rankBox = document.getElementById("challengeRankList");
+      if (rankBox) {
+        rankBox.innerHTML = ranks.length
+          ? ranks.map((r, i) => `
+            <div class="rank-row ${i === 0 ? "top" : ""}">
+              <div class="rank-n">${i === 0 ? "👑1" : i + 1}</div>
+              <div style="flex:1">${r.nick}${r.me ? '<span class="me-tag">나</span>' : ""}</div>
+              <b>${r.score}</b>
+            </div>`).join("")
+          : `<div class="empty"><div class="e">🏁</div>챌린지에 참여하면 순위가 열려요</div>`;
+      }
+    }
+
+    function selectChallenge(id) {
+      activeChallengeId = id;
+      paintRank(HabitDemo.load());
+      toast("챌린지 순위를 표시합니다");
+    }
+
+    function doJoinChallenge(id) {
+      HabitDemo.joinChallenge(id);
+      activeChallengeId = id;
+      paint();
+      toast("챌린지 참여! +5P");
+    }
+
+    function doLeaveChallenge(id) {
+      toast("이미 참여 중이에요. 인증하면 진행도가 올라갑니다");
+      selectChallenge(id);
+    }
+
+    function paintContents(s) {
+      const box = document.getElementById("homeContents");
+      if (!box) return;
+      box.innerHTML = (s.contents || []).map((c) => `
+        <button type="button" class="content-card" onclick="${c.type === "screen" ? `openScreening('${c.screenId}')` : `openContent('${c.id}')`}">
+          <div class="e">${c.emoji}</div>
+          <div class="t">${c.title}</div>
+          <div class="m">${c.tag} · ${c.time}${c.type === "screen" ? " · 점검" : ""}</div>
+        </button>`).join("");
+      paintScreenResults(s);
+    }
+
+    function paintScreenResults(s) {
+      const list = document.getElementById("screenResultList");
+      const empty = document.getElementById("screenResultEmpty");
+      if (!list) return;
+      const rows = s.screenResults || [];
+      if (!rows.length) {
+        if (empty) empty.style.display = "block";
+        list.innerHTML = "";
+        return;
+      }
+      if (empty) empty.style.display = "none";
+      list.innerHTML = rows.slice(0, 5).map((r) => `
+        <div class="log-item">
+          <span>${r.title}<br/><span class="muted" style="font-size:11px">${r.label}</span></span>
+          <span style="font-size:11px;color:var(--muted);text-align:right">${r.at}</span>
+        </div>`).join("");
+    }
+
+    const SCREENINGS = {
+      phq2: {
+        id: "phq2",
+        title: "우울 자가점검",
+        emoji: "🌿",
+        intro: "최근 2주 동안의 기분을 가볍게 살펴보는 점검입니다. 의학적 진단이 아니며, 결과는 본인에게만 저장됩니다.",
+        questions: [
+          {
+            q: "일이나 취미에 대한 흥미나 즐거움이 거의 없었나요?",
+            opts: [
+              { t: "전혀 없음", v: 0 },
+              { t: "며칠 동안", v: 1 },
+              { t: "일주일 이상", v: 2 },
+              { t: "거의 매일", v: 3 },
+            ],
+          },
+          {
+            q: "기분이 가라앉거나, 우울하거나, 희망이 없다고 느꼈나요?",
+            opts: [
+              { t: "전혀 없음", v: 0 },
+              { t: "며칠 동안", v: 1 },
+              { t: "일주일 이상", v: 2 },
+              { t: "거의 매일", v: 3 },
+            ],
+          },
+        ],
+        score(sum) {
+          if (sum <= 2) return { level: "ok", label: "지금 리듬은 괜찮은 편이에요", tip: "좋은 흐름을 이어가 보세요. 수면·산책·수분 루틴이 도움이 됩니다." };
+          if (sum <= 4) return { level: "mid", label: "조금 지쳐 있을 수 있어요", tip: "휴식 모드나 가벼운 인증부터 이어가 보세요. 주변에 이야기해도 좋아요." };
+          return { level: "hi", label: "돌봄이 필요할 수 있어요", tip: "혼자 견디지 마세요. 보건관리자·전문 상담을 권합니다. 아래 상담 전화를 이용해 주세요." };
+        },
+      },
+      crisis: {
+        id: "crisis",
+        title: "자살예방 · 마음위기 점검",
+        emoji: "💙",
+        intro: "위기를 조기에 살피기 위한 돌봄용 점검입니다. 진단이 아니며, 위험 신호가 느껴지면 즉시 상담·응급 도움을 받아 주세요.",
+        questions: [
+          {
+            q: "최근 2주, 삶이 버겁거나 더 이상 버틸 수 없다고 느낀 적이 있나요?",
+            opts: [
+              { t: "전혀 없음", v: 0 },
+              { t: "가끔", v: 1 },
+              { t: "자주", v: 2 },
+              { t: "거의 매일", v: 3 },
+            ],
+          },
+          {
+            q: "스스로를 해치거나 사라지고 싶다는 생각이 스친 적이 있나요?",
+            opts: [
+              { t: "전혀 없음", v: 0 },
+              { t: "스친 적 있음", v: 2 },
+              { t: "구체적으로 생각함", v: 3 },
+              { t: "당장 위험이 느껴짐", v: 4 },
+            ],
+          },
+          {
+            q: "지금 당장 이야기할 사람이나 도움을 요청할 곳이 있나요?",
+            opts: [
+              { t: "있어요", v: 0 },
+              { t: "잘 모르겠어요", v: 1 },
+              { t: "거의 없어요", v: 2 },
+              { t: "없어요", v: 3 },
+            ],
+          },
+        ],
+        score(sum) {
+          if (sum >= 6) return { level: "hi", label: "지금 바로 도움이 필요할 수 있어요", tip: "혼자 있지 마세요. 아래 상담 전화·응급 연락을 이용해 주세요. 당신은 도움을 받을 자격이 있습니다." };
+          if (sum >= 3) return { level: "mid", label: "마음이 많이 힘겨울 수 있어요", tip: "가까운 사람에게 이야기하거나 상담 전화를 연결해 보세요. 보건관리자도 익명으로 도움을 안내할 수 있습니다." };
+          return { level: "ok", label: "지금 당장 위기 신호는 낮아 보여요", tip: "그래도 힘든 날에는 1393·1577-0199에 언제든 연락하세요. 미리 알아두는 것만으로도 든든합니다." };
+        },
+      },
+    };
+
+    function helplineBox() {
+      return `<div class="helpline">
+        <b>도움이 필요할 때</b><br/>
+        자살예방상담전화 <b>1393</b> (24시간)<br/>
+        정신건강위기상담 <b>1577-0199</b><br/>
+        긴급상황 시 <b>119</b> / 가까운 응급실
+      </div>`;
+    }
+
+    function openScreening(screenId) {
+      const scr = SCREENINGS[screenId];
+      if (!scr) return;
+      openSheet(`
+        <h3>${scr.emoji} ${scr.title}</h3>
+        <p class="desc">${scr.intro}</p>
+        ${helplineBox()}
+        <div id="screenForm">
+          ${scr.questions.map((q, qi) => `
+            <div class="screen-q">
+              <div class="q">${qi + 1}. ${q.q}</div>
+              <div class="screen-opts">
+                ${q.opts.map((o, oi) => `
+                  <label><input type="radio" name="sq${qi}" value="${o.v}" ${oi === 0 ? "" : ""}/> <span>${o.t}</span></label>
+                `).join("")}
+              </div>
+            </div>`).join("")}
+        </div>
+        <button class="btn btn-primary" type="button" onclick="submitScreening('${screenId}')">결과 보기 (+5P)</button>
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets()">나중에</button>
+      `);
+    }
+
+    function submitScreening(screenId) {
+      const scr = SCREENINGS[screenId];
+      if (!scr) return;
+      let sum = 0;
+      for (let i = 0; i < scr.questions.length; i++) {
+        const picked = document.querySelector(`input[name="sq${i}"]:checked`);
+        if (!picked) { toast("모든 문항을 선택해 주세요"); return; }
+        sum += Number(picked.value);
+      }
+      const result = scr.score(sum);
+      HabitDemo.saveScreenResult({
+        screenId,
+        title: scr.title,
+        level: result.level,
+        label: result.label,
+        tip: result.tip,
+        score: sum,
+        points: 5,
+      });
+      openSheet(`
+        <h3>${scr.emoji} 점검 결과</h3>
+        <div class="screen-result">
+          <div class="lv ${result.level}">${result.label}</div>
+          <p class="desc" style="text-align:left">${result.tip}</p>
+        </div>
+        ${helplineBox()}
+        <div class="confirm-box">이 결과는 본인에게만 보관되며 회사·관리자에게 공유되지 않습니다.</div>
+        <button class="btn btn-primary" type="button" onclick="closeSheets(); paint(); go('my')">마이에서 기록 보기</button>
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets(); paint()">닫기</button>
+      `);
+      toast("자가점검 완료 · +5P");
+    }
+
+    function openContent(id) {
+      const s = HabitDemo.load();
+      const c = (s.contents || []).find((x) => x.id === id);
+      if (!c) return;
+      if (c.type === "screen") {
+        openScreening(c.screenId);
+        return;
+      }
+      openSheet(`
+        <h3>${c.emoji} ${c.title}</h3>
+        <p class="desc">${c.blurb} · ${c.tag} · 약 ${c.time}</p>
+        <div class="confirm-box">보건관리자가 배포한 웰니스 콘텐츠입니다. 시청 완료 시 참여 포인트가 지급될 수 있어요.</div>
+        <button class="btn btn-primary" type="button" onclick="completeContent('${c.id}')">시청 완료 (+5P)</button>
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets()">닫기</button>
+      `);
+    }
+
+    function completeContent(id) {
+      HabitDemo.update((st) => {
+        st.points += 5;
+        st.ledgers = st.ledgers || [];
+        st.ledgers.unshift({
+          id: "l-ct-" + Date.now(),
+          delta: 5,
+          balanceAfter: st.points,
+          reason: "건강 콘텐츠 시청",
+          at: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+          type: "earn",
+        });
+      });
+      closeSheets();
+      paint();
+      toast("콘텐츠 완료 · +5P");
+    }
+
+    function paint() {
+      const s = HabitDemo.load();
+      HabitDemo.applyTheme();
+      paintTenants();
+      document.getElementById("pointsChip").textContent = s.points.toLocaleString() + "P";
+      document.getElementById("bal").textContent = s.points.toLocaleString() + "P";
+      document.getElementById("hello").textContent = `안녕하세요, ${s.nickname}님`;
+      document.getElementById("nickLabel").textContent = s.nickname;
+
+      const enabled = ["exercise", "diet", "water"].filter((k) => s.goalConfigs[k].enabled);
+      const done = enabled.filter((k) => s.goals[k]).length;
+      document.getElementById("homeSub").textContent =
+        `${s.department || (HabitDemo.getAccess(s).corporate ? "우리 팀" : "통합회원")} · 오늘 ${done}/${enabled.length || 3} · 연속 🔥 ${s.streak}일`;
+
+      paintGoals(s);
+      paintTimeline(s);
+      paintRank(s);
+      paintContents(s);
+      paintMembership(s);
+
+      try {
+        const sum = HabitDemo.getCheckupSummary(s.checkup || HabitDemo.defaultCheckup());
+        const blurb = document.getElementById("homeCheckupBlurb");
+        if (blurb) {
+          const n = sum.attention.length;
+          blurb.textContent = n
+            ? "최근 " + sum.exam.typeLabel + " · 주의 " + n + "항목 · 구간 위치·추이 확인"
+            : "최근 " + sum.exam.typeLabel + " · 이상 항목 없음 · 추이 유지 중";
+        }
+      } catch (e) {}
+
+      document.getElementById("feedNick").textContent =
+        s.nickname + (HabitDemo.getAccess(s).corporate ? " · 사내" : " · 공개");
+
+      const next = enabled.find((k) => !s.goals[k]) || "water";
+      document.getElementById("mainCta").onclick = () => openCheckin(next);
+      document.getElementById("mainCta").textContent =
+        done === enabled.length && enabled.length
+          ? "👏 오늘 목표 완료 · 추가 인증"
+          : `✅ 인증하기 (${s.goalConfigs[next].title})`;
+
+      const w = s.weekStats || { daysDone: 5, daysTotal: 7, pointsEarned: 120, checkinCount: 9 };
+      document.getElementById("weekRecapText").textContent =
+        `${w.daysDone}/${w.daysTotal}일 달성 · 인증 ${w.checkinCount}회 · +${w.pointsEarned}P`;
+
+      document.getElementById("restDesc").textContent = s.restMode
+        ? "휴식 모드 적용 중 · 알림이 완화되었습니다"
+        : "미달성이 쌓이면 휴식 모드·목표 하향을 제안합니다";
+
+      const logs = document.getElementById("logList");
+      const cheerByCat = {
+        exercise: "몸이 한결 가뿐해졌을 거예요",
+        diet: "나를 위한 한 끼, 잘했어요",
+        water: "수분 한 모금도 훌륭한 케어예요",
+      };
+      if (!s.checkins.length) {
+        logs.innerHTML = `<div class="empty"><div class="e">🌱</div>아직 오늘의 발자국이 없어요.<br/>가벼운 인증으로 하루를 열어볼까요?
+          <div style="margin-top:10px"><button class="btn btn-primary btn-sm" type="button" onclick="openCheckin()">첫 인증하기</button></div></div>`;
+      } else {
+        const pts = s.checkins.reduce((a, c) => a + (c.points || 0), 0);
+        const summary = `<div class="log-summary">
+          <span class="chip">오늘 ${s.checkins.length}회</span>
+          <span class="chip">+${pts}P</span>
+          <span class="chip soft">${s.checkins.filter((c) => c.source === "alimtalk").length}회 알림톡</span>
+        </div>`;
+        const rows = s.checkins.map((c) => {
+          const emoji = (c.label || "").match(/^\S+/) ? (c.label.match(/^\S+/)[0]) : "✅";
+          const name = (c.label || "").replace(/^\S+\s*/, "") || c.category;
+          const tip = cheerByCat[c.category] || "잘하고 있어요";
+          return `<div class="log-row">
+            <div class="av">${emoji}</div>
+            <div>
+              <div class="title">${name || c.label}
+                <span class="src ${c.source === "app" ? "app" : ""}">${c.source === "alimtalk" ? "알림톡" : "앱"}</span>
+                ${c.shared ? '<span class="src">공유</span>' : ""}
+              </div>
+              <div class="meta">${c.at}${c.value != null && c.unit ? ` · ${c.value}${c.unit}` : ""} · ${tip}</div>
+            </div>
+            <div class="pts">+${c.points}P</div>
+          </div>`;
+        }).join("");
+        logs.innerHTML = summary + `<div class="log-timeline">${rows}</div>`;
+      }
+
+      const mine = s.coupons.filter((c) => c.nick === s.nickname);
+      const vault = document.getElementById("vault");
+      if (!mine.length) {
+        vault.innerHTML = `<div class="empty"><div class="e">🎁</div>아직 받은 쿠폰이 없습니다.<br/>포인트로 교환해 보세요.
+          <div class="muted" style="margin-top:6px">교환 후 Admin 수동 발송(MVP) → 보관함 표시</div></div>`;
+      } else {
+        vault.innerHTML = mine.map((c) => `
+          <div class="log-item">
+            <span>🎁 ${c.product}</span>
+            <span style="font-size:12px;font-weight:700;color:${c.status === "sent" ? "var(--success)" : "var(--warning)"}">
+              ${c.status === "sent" ? "수령 가능" : "발송 대기"}
+            </span>
+          </div>`).join("");
+      }
+
+      if (s.lastQuickCategory && s.alimtalkCount > 0) {
+        const b = document.getElementById("syncBanner");
+        b.textContent = `동기화됨 · 알림톡 인증이 타임라인에 반영되었습니다 (${s.alimtalkCount}회)`;
+        b.classList.add("show");
+      }
+
+      setRankTab(rankTab);
+    }
+
+    /* 1. Goal setup */
+    function openGoals(focusKey) {
+      const s = HabitDemo.load();
+      goalEditKey = focusKey || goalEditKey;
+      const cfg = s.goalConfigs[goalEditKey];
+      openSheet(`
+        <h3>🎯 내 목표 설정</h3>
+        <p class="desc">회사가 시킨 목표가 아니라, 내가 고른 습관입니다. 난이도와 수치를 직접 조정하세요.</p>
+        <div class="chips" id="goalTabs">
+          ${["exercise","diet","water"].map((k) =>
+            `<button type="button" class="${k === goalEditKey ? "on" : ""}" onclick="goalEditKey='${k}'; openGoals('${k}')">${s.goalConfigs[k].emoji} ${s.goalConfigs[k].title}</button>`
+          ).join("")}
+        </div>
+        <label class="toggle"><span>이 목표 사용</span>
+          <input type="checkbox" id="gEnabled" ${cfg.enabled ? "checked" : ""} />
+        </label>
+        <div class="label">기간</div>
+        <select class="select" id="gPeriod">
+          <option value="daily" ${cfg.period === "daily" ? "selected" : ""}>매일</option>
+          <option value="weekly" ${cfg.period === "weekly" ? "selected" : ""}>주간</option>
+          <option value="monthly" ${cfg.period === "monthly" ? "selected" : ""}>월간</option>
+        </select>
+        <div class="label">목표 수치 (${cfg.unit})</div>
+        <input class="field" id="gTarget" type="number" value="${cfg.target}" min="1" />
+        <div class="label">난이도</div>
+        <div class="diff" id="gDiff">
+          ${[1,2,3,4,5].map((d) =>
+            `<button type="button" class="${cfg.difficulty === d ? "on" : ""}" onclick="setDiff(${d})">${d}</button>`
+          ).join("")}
+        </div>
+        <button class="btn btn-primary" type="button" onclick="saveGoals()">목표 저장</button>
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets()">닫기</button>
+      `);
+      window._goalDiff = cfg.difficulty;
+    }
+    function setDiff(d) {
+      window._goalDiff = d;
+      document.querySelectorAll("#gDiff button").forEach((b, i) => b.classList.toggle("on", i + 1 === d));
+    }
+    function saveGoals() {
+      const s = HabitDemo.load();
+      const next = Object.assign({}, s.goalConfigs[goalEditKey], {
+        enabled: document.getElementById("gEnabled").checked,
+        period: document.getElementById("gPeriod").value,
+        target: Number(document.getElementById("gTarget").value) || s.goalConfigs[goalEditKey].target,
+        difficulty: window._goalDiff || 2,
+      });
+      HabitDemo.saveGoalConfigs({ [goalEditKey]: next });
+      closeSheets();
+      paint();
+      toast(`${next.emoji} ${next.title} 목표가 저장됐어요`);
+    }
+
+    /* 2. Check-in modes */
+    function openCheckin(cat, mode) {
+      const s = HabitDemo.load();
+      checkinCat = cat || checkinCat || "water";
+      checkinMode = mode || "quick";
+      const cfg = s.goalConfigs[checkinCat];
+      if (!cfg.enabled) { openGoals(checkinCat); toast("먼저 목표를 켜주세요"); return; }
+      openSheet(`
+        <h3>${cfg.emoji} ${cfg.title} 인증</h3>
+        <p class="desc">목표 ${cfg.target}${cfg.unit} · 난이도 ${cfg.difficulty}/5. 원하는 방식으로 남겨 보세요.</p>
+        <div class="chips">
+          ${["exercise","diet","water"].filter((k) => s.goalConfigs[k].enabled).map((k) =>
+            `<button type="button" class="${k === checkinCat ? "on" : ""}" onclick="openCheckin('${k}', checkinMode)">${s.goalConfigs[k].emoji}</button>`
+          ).join("")}
+        </div>
+        <div class="label">인증 방식</div>
+        <div class="mode-grid">
+          <button type="button" class="${checkinMode === "quick" ? "on" : ""}" onclick="checkinMode='quick'; openCheckin(checkinCat,'quick')">✅<br/>원클릭</button>
+          <button type="button" class="${checkinMode === "value" ? "on" : ""}" onclick="checkinMode='value'; openCheckin(checkinCat,'value')">🔢<br/>수치</button>
+          <button type="button" class="${checkinMode === "photo" ? "on" : ""}" onclick="checkinMode='photo'; openCheckin(checkinCat,'photo')">📷<br/>사진</button>
+        </div>
+        <div id="modeExtra"></div>
+        <label class="toggle"><span>익명 피드에 공유 (선택)</span>
+          <input type="checkbox" id="shareFeed" />
+        </label>
+        <p class="muted">사진·수치는 회사에 공개되지 않습니다. 피드 공유 시에만 익명으로 보입니다.</p>
+        <button class="btn btn-primary" type="button" style="margin-top:10px" onclick="submitCheckin()">인증 완료</button>
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets()">취소</button>
+      `);
+      const extra = document.getElementById("modeExtra");
+      if (checkinMode === "value") {
+        extra.innerHTML = `<div class="label">기록할 ${cfg.unit}</div>
+          <input class="field" id="cValue" type="number" value="${checkinCat === "water" ? 250 : cfg.target}" min="1" />`;
+      } else if (checkinMode === "photo") {
+        extra.innerHTML = `<div class="card" style="margin:0 0 8px">
+          <div class="thumb ${checkinCat === "diet" ? "salad" : "walk"}"><span class="cap">데모 · 얼굴/문서 blur</span></div>
+          <p class="muted">실제 서비스에서는 갤러리/카메라 업로드 (옵트인)</p>
+        </div>`;
+      } else {
+        extra.innerHTML = `<div class="confirm-box">원클릭으로 오늘 목표 <b>${cfg.target}${cfg.unit}</b>를 달성 처리할까요?</div>`;
+      }
+    }
+
+    function submitCheckin() {
+      const s = HabitDemo.load();
+      const cfg = s.goalConfigs[checkinCat];
+      let value = cfg.target;
+      if (checkinMode === "value") {
+        value = Number(document.getElementById("cValue")?.value) || cfg.target;
+      }
+      const shared = !!document.getElementById("shareFeed")?.checked;
+      HabitDemo.addCheckin(checkinCat, "app", 10, { mode: checkinMode, value, shared });
+      closeSheets();
+      celebrate(10);
+      paint();
+      toast(shared ? "인증 + 익명 피드 공유 완료" : "인증 완료 · 타임라인·챌린지에 반영");
+      if (shared) go("feed");
+    }
+
+    /* 3. Ledger + redeem confirm */
+    function openLedger() {
+      const s = HabitDemo.load();
+      const rows = (s.ledgers || []).slice(0, 12);
+      openSheet(`
+        <h3>📒 포인트 내역</h3>
+        <p class="desc">현재 잔액 <b>${s.points.toLocaleString()}P</b></p>
+        ${rows.length ? rows.map((l) => `
+          <div class="ledger-item">
+            <div>
+              <div>${l.reason}</div>
+              <div class="muted">${l.at} · 잔액 ${l.balanceAfter.toLocaleString()}P</div>
+            </div>
+            <div class="${l.delta >= 0 ? "pos" : "neg"}">${l.delta >= 0 ? "+" : ""}${l.delta.toLocaleString()}P</div>
+          </div>`).join("") : `<div class="empty"><div class="e">📒</div>아직 내역이 없습니다.</div>`}
+        <button class="btn btn-ghost" type="button" style="margin-top:12px" onclick="closeSheets()">닫기</button>
+      `);
+    }
+
+    function openRedeem(cost, name) {
+      if (!HabitDemo.getAccess().corporate) {
+        toast("기업 회원·운영기간 내에만 포인트몰을 이용할 수 있습니다");
+        return;
+      }
+      const s = HabitDemo.load();
+      pendingRedeem = { cost, name };
+      const ok = s.points >= cost;
+      openSheet(`
+        <h3>🎁 교환 확인</h3>
+        <div class="confirm-box">
+          <div><b>${name}</b></div>
+          <div>차감 <b style="color:var(--danger)">-${cost.toLocaleString()}P</b></div>
+          <div>현재 잔액 ${s.points.toLocaleString()}P → 교환 후 <b>${(s.points - cost).toLocaleString()}P</b></div>
+        </div>
+        <p class="desc">MVP에서는 운영팀이 확인 후 쿠폰을 발송합니다. (Admin 큐에 대기열로 추가)</p>
+        ${ok
+          ? `<button class="btn btn-primary" type="button" onclick="confirmRedeem()">교환 요청</button>`
+          : `<button class="btn btn-ghost" type="button" disabled>포인트가 부족합니다</button>`}
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets()">취소</button>
+      `);
+    }
+
+    function confirmRedeem() {
+      if (!pendingRedeem) return;
+      const r = HabitDemo.redeem(pendingRedeem.cost, pendingRedeem.name);
+      closeSheets();
+      if (!r.ok) { toast("포인트가 부족합니다"); return; }
+      paint();
+      toast("교환 요청 완료 · Admin 쿠폰 큐에 추가");
+      go("my");
+    }
+
+    /* 4. Privacy detail */
+    function openPrivacy() {
+      openSheet(`
+        <h3>🔒 프라이버시 안내</h3>
+        <p class="desc">언제든 다시 확인할 수 있습니다. B2B 도입의 핵심 신뢰 장치입니다.</p>
+        <div class="label">나에게만 보이는 것</div>
+        <ul class="privacy-list">
+          <li><span class="ok">✓</span><span>인증샷 원본 · 상세 수치 · 개인 메모</span></li>
+          <li><span class="ok">✓</span><span>포인트 원장 · 쿠폰 코드</span></li>
+          <li><span class="ok">✓</span><span>휴식 모드 · 알림 설정</span></li>
+        </ul>
+        <div class="label">회사에 보이는 것 (집계만)</div>
+        <ul class="privacy-list">
+          <li><span class="ok">✓</span><span>익명화된 참여율 · 부서 달성률 · WAU/MAU</span></li>
+          <li><span class="no">✕</span><span>실명 · 사진 · 칼로리/체중 등 상세 수치</span></li>
+          <li><span class="no">✕</span><span>개인 타임라인 원본 조회 (Admin 403)</span></li>
+        </ul>
+        <div class="label">커뮤니티</div>
+        <ul class="privacy-list">
+          <li><span class="ok">✓</span><span>익명 닉네임만 노출 · 피드 공유는 옵트인</span></li>
+        </ul>
+        <button class="btn btn-primary" type="button" onclick="closeSheets()">확인</button>
+        <a class="btn btn-ghost" href="admin.html?panel=people" style="margin-top:8px;text-decoration:none;display:flex">Admin 403 시연 보기</a>
+      `);
+    }
+
+    function celebrate(pts) {
+      const c = document.getElementById("celeb");
+      const f = document.getElementById("floatPts");
+      f.textContent = `+${pts}P`;
+      f.classList.remove("show");
+      void f.offsetWidth;
+      f.classList.add("show");
+      c.classList.add("show");
+      setTimeout(() => c.classList.remove("show"), 1400);
+    }
+
+    function react(btn) {
+      btn.classList.toggle("on");
+      const m = btn.textContent.match(/(\d+)/);
+      if (!m) return;
+      let n = parseInt(m[1], 10) + (btn.classList.contains("on") ? 1 : -1);
+      btn.textContent = btn.textContent.replace(/\d+/, n);
+    }
+    function nudge(btn) {
+      btn.classList.add("on");
+      btn.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 280 });
+      toast("콕! 응원이 전달됐어요");
+    }
+
+    function openRest() {
+      openSheet(`
+        <h3>😮‍💨 휴식 모드</h3>
+        <p class="desc">알림 빈도를 줄이고 목표 난이도를 한 단계 낮춥니다. 관리가 아닌 케어입니다.</p>
+        <button class="btn btn-primary" type="button" onclick="acceptRest()">휴식 모드 켜기</button>
+        <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="closeSheets()">괜찮아요</button>
+      `);
+    }
+    function acceptRest() {
+      HabitDemo.update((s) => { s.restMode = true; });
+      closeSheets();
+      paint();
+      toast("휴식 모드 ON · 알림 완화");
+    }
+
+    /* onboarding */
+    const obSteps = [
+      {
+        title: "카카오로 시작",
+        body: "화이트라벨 온보딩 — LMS·포털에도 동일하게 붙일 수 있습니다.",
+        html: `<button class="btn btn-primary" type="button" onclick="obNext()" style="background:#FEE500;color:#191919">카카오 로그인</button>
+               <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="skipOnboard()">가입 완료 상태로 건너뛰기</button>`,
+      },
+      {
+        title: "기업 전용 코드",
+        body: "HR이 발급한 코드로 소속 기업에 자동 연결됩니다.",
+        html: `<input class="field" data-tenant-code value="ACME-2026" readonly />
+               <button class="btn btn-primary" type="button" onclick="obNext()">코드 확인</button>`,
+      },
+      {
+        title: "회사 메일 점유 인증",
+        body: "허용 도메인 이메일로 본인 확인합니다.",
+        html: `<input class="field" id="emailField" value="kim@acme.com" readonly />
+               <button class="btn btn-primary" type="button" onclick="obNext()">인증 메일 확인</button>`,
+      },
+      {
+        title: "프라이버시 안심",
+        body: "개인 기록(사진, 수치)은 회사에 절대로 공개되지 않으며, 익명화된 전체 통계로만 활용됩니다.",
+        html: `<label class="check"><input type="checkbox" id="pv" checked /> 위 내용에 동의합니다 (필수)</label>
+               <button class="btn btn-primary" type="button" onclick="obNext()">동의하고 계속</button>
+               <button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="openPrivacy()">자세히 보기</button>`,
+      },
+      {
+        title: "익명 닉네임",
+        body: "실명 대신 친근한 닉네임으로 참여합니다.",
+        html: `<div class="card" style="text-align:center;font-size:18px;font-weight:700;margin-bottom:12px" id="obNick">🥗열정적인샐러드</div>
+               <button class="btn btn-primary" type="button" onclick="finishOnboard()">시작하고 목표 설정</button>`,
+      },
+    ];
+    let obIdx = 0;
+    function renderOb() {
+      const s = obSteps[obIdx];
+      document.getElementById("obStep").innerHTML =
+        `<div style="font-size:12px;color:var(--faint)">온보딩 ${obIdx + 1}/${obSteps.length}</div>
+         <h2>${s.title}</h2><p>${s.body}</p>${s.html}`;
+      HabitDemo.applyTheme();
+      const st = HabitDemo.load();
+      const nick = document.getElementById("obNick");
+      if (nick) nick.textContent = st.nickname;
+      const email = document.getElementById("emailField");
+      if (email) {
+        const t = HabitDemo.tenant(st);
+        email.value = t.domain.startsWith("@") ? "kim" + t.domain : "kim@acme.com";
+      }
+    }
+    function startOnboard() {
+      obIdx = 0;
+      document.getElementById("onboard").classList.add("show");
+      renderOb();
+    }
+    function obNext() {
+      if (obIdx === 3 && !document.getElementById("pv")?.checked) { toast("동의는 필수입니다"); return; }
+      obIdx++;
+      if (obIdx >= obSteps.length) { finishOnboard(); return; }
+      renderOb();
+    }
+    function finishOnboard() {
+      HabitDemo.update((s) => { s.onboarded = true; });
+      document.getElementById("onboard").classList.remove("show");
+      paint();
+      openGoals("water");
+      toast("환영합니다! 목표를 정해 볼까요?");
+    }
+    function skipOnboard() {
+      document.getElementById("onboard").classList.remove("show");
+      paint();
+      toast("환영합니다!");
+    }
+
+    const params = new URLSearchParams(location.search);
+    paint();
+    if (params.get("onboard") === "1" || HabitDemo.load().onboarded === false) startOnboard();
+    if (location.hash === "#timeline") go("timeline");
+    if (location.hash === "#feed") go("feed");
+    if (location.hash === "#rank") go("rank");
+    if (location.hash === "#challenge" || location.hash.indexOf("#challenge=") === 0) {
+      go("rank");
+      setRankTab("challenge");
+      const chId = location.hash.indexOf("=") > 0 ? decodeURIComponent(location.hash.split("=")[1]) : "";
+      if (chId) {
+        activeChallengeId = chId;
+        setTimeout(() => toast("챌린지로 이동했어요"), 200);
+      }
+    }
+    if (location.hash === "#my") go("my");
+    if (location.hash === "#goals") openGoals();
+    if (location.hash === "#privacy") openPrivacy();
+    if (location.hash === "#onboard") startOnboard();
+    if (location.hash.indexOf("#habit=") === 0) {
+      const cat = decodeURIComponent(location.hash.split("=")[1] || "water");
+      go("home");
+      setTimeout(() => openCheckin(cat), 250);
+    }
+    if (location.hash.indexOf("#content=") === 0) {
+      const cid = decodeURIComponent(location.hash.split("=")[1] || "");
+      go("home");
+      if (cid) setTimeout(() => openContent(cid), 250);
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === HabitDemo.KEY || e.key === "habit_addon_poc_v1") paint();
+    });
+    window.addEventListener("habit-demo-sync", paint);
+  </script>
+</body>
+</html>
