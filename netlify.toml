@@ -1,4 +1,4 @@
-﻿[build]
+[build]
   publish = "mockup"
   command = "echo no-build"
 
